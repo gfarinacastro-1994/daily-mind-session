@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Mind Session</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mind Session">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff; --bg2: #f5f4f0; --bg3: #eceae3;
+    --text: #1a1a18; --muted: #6b6b66; --hint: #9b9b96;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --amber: #BA7517; --amber-bg: #FAEEDA;
+    --teal: #0F6E56; --teal-bg: #E1F5EE;
+    --r: 12px; --rm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0ede6; --muted: #9b9b96; --hint: #6b6b66;
+      --border: rgba(255,255,255,0.10); --border2: rgba(255,255,255,0.18);
+      --amber: #FAC775; --amber-bg: #412402;
+      --teal: #5DCAA5; --teal-bg: #04342C;
+    }
+    .feedback.wrong { background: #501313 !important; color: #F09595 !important; }
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 600px; }
+  #app { padding: 1.5rem 1.5rem 2rem; max-width: 680px; margin: 0 auto; }
+
+  .header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.75rem; border-bottom: 0.5px solid var(--border); padding-bottom: 1rem; }
+  .header-left h1 { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-left p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .timer-badge { display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 500; color: var(--amber); background: var(--amber-bg); padding: 5px 12px; border-radius: 20px; flex-shrink: 0; }
+
+  .tabs { display: flex; margin-bottom: 1.5rem; border: 0.5px solid var(--border); border-radius: var(--rm); overflow: hidden; width: fit-content; }
+  .tab { padding: 7px 18px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .tab.active { background: var(--text); color: var(--bg); }
+  .tab:not(:last-child) { border-right: 0.5px solid var(--border); }
+
+  .progress-row { display: flex; align-items: center; gap: 6px; margin-bottom: 1.5rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border2); transition: all 0.2s; }
+  .dot.done { background: var(--amber); }
+  .dot.active { background: var(--text); width: 20px; border-radius: 4px; }
+  .progress-label { font-size: 12px; color: var(--hint); margin-left: 6px; }
+
+  .exercise-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 1.5rem 1.75rem; margin-bottom: 1rem; min-height: 200px; }
+  .ex-label { font-size: 11px; font-weight: 500; letter-spacing: 1px; color: var(--hint); text-transform: uppercase; margin-bottom: 0.75rem; }
+  .ex-question { font-family: 'Playfair Display', serif; font-size: 18px; line-height: 1.5; color: var(--text); margin-bottom: 1.25rem; white-space: pre-line; }
+  .ex-question.mono { font-family: 'JetBrains Mono', monospace; font-size: 16px; line-height: 1.8; }
+
+  .hint-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); background: none; border: 0.5px solid var(--border); border-radius: 12px; padding: 3px 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-bottom: 0.75rem; transition: all 0.15s; }
+  .hint-toggle:hover { border-color: var(--border2); color: var(--text); }
+  .hint-text { font-size: 13px; color: var(--muted); font-style: italic; overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.25s ease, opacity 0.2s ease; margin-bottom: 0; }
+  .hint-text.visible { max-height: 80px; opacity: 1; margin-bottom: 1rem; }
+
+  .answer-format { display: flex; align-items: baseline; gap: 8px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--rm); padding: 7px 12px; margin-bottom: 0.75rem; font-size: 12px; }
+  .answer-format-label { color: var(--hint); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; font-size: 10px; flex-shrink: 0; }
+  .answer-format-value { font-family: 'JetBrains Mono', monospace; color: var(--amber); font-size: 12px; }
+  .answer-row { display: flex; gap: 8px; align-items: center; margin-top: 0.25rem; }
+  .answer-input { font-family: 'JetBrains Mono', monospace; font-size: 14px; padding: 8px 14px; border: 0.5px solid var(--border2); border-radius: var(--rm); background: var(--bg2); color: var(--text); width: 220px; outline: none; transition: border 0.15s; }
+  .answer-input:focus { border-color: var(--amber); }
+  .check-btn { padding: 8px 18px; font-size: 13px; font-weight: 500; border: 0.5px solid var(--border2); border-radius: var(--rm); background: transparent; color: var(--text); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .check-btn:hover { background: var(--bg2); }
+  .feedback { margin-top: 0.75rem; font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: var(--rm); display: none; }
+  .feedback.correct { display: block; background: var(--teal-bg); color: var(--teal); }
+  .feedback.wrong   { display: block; background: #FCEBEB; color: #A32D2D; }
+
+  .theory-box { display: none; margin-top: 0.85rem; border: 0.5px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .theory-box.show { display: block; }
+  .theory-section { padding: 0.85rem 1.1rem; border-bottom: 0.5px solid var(--border); }
+  .theory-section:last-child { border-bottom: none; }
+  .theory-label { font-size: 10px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--hint); margin-bottom: 5px; }
+  .theory-content { font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .theory-formula { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--amber); background: var(--bg2); padding: 6px 10px; border-radius: var(--rm); display: inline-block; margin-top: 3px; }
+
+  /* Philosophy */
+  .phil-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 1.5rem 1.75rem; margin-bottom: 1rem; }
+  .phil-quote { font-family: 'Playfair Display', serif; font-size: 18px; line-height: 1.65; color: var(--text); margin-bottom: 1.25rem; border-left: 2px solid var(--amber); padding-left: 1rem; }
+  .phil-prompt { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 1.25rem; }
+  .phil-type-badge { display: inline-block; font-size: 11px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; padding: 3px 10px; border-radius: 12px; background: var(--amber-bg); color: var(--amber); margin-bottom: 0.75rem; }
+  .reflect-area { width: 100%; min-height: 110px; font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.7; color: var(--text); background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--rm); padding: 12px 14px; resize: vertical; outline: none; transition: border 0.15s; }
+  .reflect-area:focus { border-color: var(--amber); }
+  .reflect-area::placeholder { color: var(--hint); }
+
+  /* Grade button */
+  .grade-btn { display: inline-flex; align-items: center; gap: 7px; margin-top: 0.85rem; padding: 9px 20px; font-size: 13px; font-weight: 500; background: var(--text); color: var(--bg); border: none; border-radius: var(--rm); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.15s; }
+  .grade-btn:hover:not(:disabled) { opacity: 0.85; }
+  .grade-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Grading loader */
+  .grading-loader { display: none; align-items: center; gap: 8px; margin-top: 1rem; font-size: 13px; color: var(--muted); }
+  .grading-loader.show { display: flex; }
+  .g-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); animation: pulse 1.2s ease-in-out infinite; }
+  .g-dot:nth-child(2) { animation-delay: 0.2s; }
+  .g-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,60%,100%{opacity:0.3;transform:scale(0.8)} 30%{opacity:1;transform:scale(1.1)} }
+
+  /* Scorecard */
+  .scorecard { margin-top: 1.25rem; border: 0.5px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .scorecard-header { padding: 1rem 1.25rem 0.75rem; background: var(--bg2); border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .scorecard-title { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.9px; color: var(--hint); }
+  .overall-score { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 600; }
+  .overall-score span { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .criteria-grid { padding: 1.1rem 1.25rem; display: grid; gap: 1.1rem; }
+  .criterion { display: grid; gap: 5px; }
+  .criterion-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .criterion-name { font-size: 13px; font-weight: 500; }
+  .criterion-score { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .grade-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin: 2px 0; }
+  .grade-bar-fill { height: 100%; border-radius: 2px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+  .criterion-comment { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .scorecard-summary { padding: 0.9rem 1.25rem 1rem; border-top: 0.5px solid var(--border); background: var(--bg2); font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .scorecard-summary strong { color: var(--text); font-weight: 500; display: block; margin-bottom: 3px; }
+
+  /* Context box */
+  .insight-box { background: var(--bg2); border-radius: var(--rm); padding: 1rem 1.25rem; margin-top: 1rem; font-size: 13px; color: var(--muted); line-height: 1.7; display: none; }
+  .insight-box.show { display: block; }
+  .insight-label { font-weight: 500; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+
+  /* Nav */
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .nav-btn { padding: 9px 22px; font-size: 14px; font-weight: 500; border: 0.5px solid var(--border2); border-radius: var(--rm); background: transparent; color: var(--text); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+  .nav-btn:hover:not(:disabled) { background: var(--bg2); }
+  .nav-btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .nav-btn.primary:hover:not(:disabled) { opacity: 0.88; }
+  .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .loading-state { text-align: center; padding: 3rem 0; color: var(--muted); }
+  .loading-dots span { display: inline-block; width: 6px; height: 6px; background: var(--amber); border-radius: 50%; margin: 0 3px; animation: pulse 1.2s ease-in-out infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  .complete-screen { text-align: center; padding: 2.5rem 1rem; border: 0.5px solid var(--border); border-radius: var(--r); }
+  .complete-icon { font-size: 40px; margin-bottom: 1rem; display: block; }
+  .complete-screen h2 { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 0.5rem; }
+  .complete-screen p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .stats-row { display: flex; gap: 1rem; justify-content: center; margin: 1.5rem 0; flex-wrap: wrap; }
+  .stat-pill { background: var(--bg2); padding: 8px 20px; border-radius: 20px; font-size: 13px; }
+  .stat-pill strong { display: block; font-size: 20px; font-weight: 600; }
+  .restart-btn { margin-top: 1rem; padding: 10px 28px; background: var(--text); color: var(--bg); border: none; border-radius: var(--rm); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const MODEL = "claude-sonnet-4-20250514";
+const API   = "https://api.anthropic.com/v1/messages";
+
+/* ── Offline support: register service worker (only when hosted over https,
+     e.g. GitHub Pages). Silently skipped when opened as a local file or
+     inside a WebView that doesn't support it. ── */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+/* ── Session persistence ── */
+function getSessionCount() {
+  try { return parseInt(localStorage.getItem('dms_session_count') || '0', 10); } catch(e) { return 0; }
+}
+function incrementSession() {
+  try {
+    const today = new Date().toDateString();
+    const lastDate = localStorage.getItem('dms_last_date') || '';
+    const n = getSessionCount();
+    if (lastDate === today) {
+      return n; // already incremented today — same session
+    }
+    const newN = n + 1;
+    localStorage.setItem('dms_session_count', String(newN));
+    localStorage.setItem('dms_last_date', today);
+    return newN;
+  } catch(e) { return 1; }
+}
+function resetSessionCount() {
+  try {
+    localStorage.setItem('dms_session_count', '0');
+    localStorage.removeItem('dms_last_date');
+  } catch(e) {}
+}
+
+/* ── Difficulty tier ── */
+const TIERS = [
+  { min:1,  max:4,  name:'Foundations',        level:1 },
+  { min:5,  max:10, name:'Pre-calculus',        level:2 },
+  { min:11, max:20, name:'Calculus Intro',      level:3 },
+  { min:21, max:32, name:'Core Engineering',    level:4 },
+  { min:33, max:44, name:'Advanced Engineering',level:5 },
+  { min:45, max:Infinity, name:'Engineer\'s Plateau', level:6 },
+];
+
+function getTier(n) {
+  return TIERS.find(t => n >= t.min && n <= t.max) || TIERS[TIERS.length-1];
+}
+
+function tierPrompt(n) {
+  const tier = getTier(n);
+  const descs = {
+    1: `TIER 1 — FOUNDATIONS (session ${n}/4 of this tier).
+Q1: arithmetic warmup (multiplication or division, e.g. 347 × 12).
+Q2–Q4: very easy — linear equations, fractions, basic percentages.
+Q5–Q7: easy-medium — simultaneous equations, area/volume geometry, number patterns.
+Q8–Q9: medium — quadratic factorisation, basic indices/exponents.
+Q10: medium-hard — introduce one new concept (e.g. simple probability or basic sequence).
+NO calculus, NO statistics beyond mean/median, NO matrices yet.`,
+
+    2: `TIER 2 — PRE-CALCULUS (session ${n}, tier session ${n-4}/6).
+Q1: arithmetic warmup (multiplication or division).
+Q2–Q3: easy — percentages, linear algebra.
+Q4–Q5: medium-easy — quadratic formula, basic exponents/logarithms.
+Q6–Q7: medium — trigonometry (SOH-CAH-TOA, basic identities), sequences/series.
+Q8–Q9: medium-hard — descriptive statistics (mean, standard deviation), simple combinatorics (permutations).
+Q10: hard — compound interest or introductory probability (conditional probability).`,
+
+    3: `TIER 3 — CALCULUS INTRO (session ${n}, tier session ${n-10}/10).
+Q1: arithmetic warmup (multiplication or division).
+Q2–Q3: easy-medium — algebra review, logarithm equations.
+Q4–Q5: medium — limits (basic), derivatives using power rule only.
+Q6–Q7: medium-hard — indefinite integrals (power rule), basic combinations C(n,r).
+Q8–Q9: hard — definite integrals, 2×2 matrix determinants, simple probability distributions.
+Q10: very hard — chain rule derivative or integrating a polynomial over bounds.`,
+
+    4: `TIER 4 — CORE ENGINEERING MATHEMATICS (session ${n}, tier session ${n-20}/12).
+Q1: arithmetic warmup (multiplication or division, slightly harder).
+Q2–Q3: medium — logarithmic/exponential equations, trigonometric equations.
+Q4–Q5: medium-hard — product/quotient rule derivatives, vector dot/cross products.
+Q6–Q7: hard — 3×3 matrix determinants, binomial probability distributions.
+Q8–Q9: very hard — definite integrals with substitution, complex numbers (modulus/argument).
+Q10: engineer-level — eigenvalue problem (2×2), or related rates calculus.`,
+
+    5: `TIER 5 — ADVANCED ENGINEERING (session ${n}, tier session ${n-32}/12).
+Q1: arithmetic warmup.
+Q2–Q3: medium-hard — advanced trigonometric identities, logarithmic differentiation.
+Q4–Q5: hard — partial derivatives, separable ordinary differential equations.
+Q6–Q7: very hard — eigenvalues/eigenvectors (2×2), Taylor series (first 3 terms).
+Q8–Q9: engineer-level — Fourier series coefficients (simple), integration by parts.
+Q10: mastery-level — second-order ODE with constant coefficients, or Laplace transform of simple function.`,
+
+    6: `TIER 6 — ENGINEER'S PLATEAU (session ${n} — this is the target ceiling, maintain this difficulty indefinitely).
+Q1: arithmetic warmup (keep it quick and satisfying).
+Q2–Q3: solid engineering-level — advanced matrix operations, complex integration.
+Q4–Q5: hard — multivariable calculus (gradient, divergence concepts), ODE systems.
+Q6–Q7: very hard — Laplace/inverse-Laplace transforms, eigenvalue decomposition.
+Q8–Q9: mastery — series convergence (ratio test), numerical methods concepts, statistical inference.
+Q10: peak — a problem a mechanical engineer would encounter professionally (e.g. moment of inertia from integral, RLC circuit ODE, stress tensor component).`,
+  };
+  return descs[tier.level] || descs[6];
+}
+
+const SESSION_NUM = incrementSession();
+
+let S = {
+  tab: 'math',
+  mathEx: [], philEx: [],
+  mathIdx: 0, philIdx: 0,
+  scores: { correct: 0, total: 0 },
+  philGrades: [],
+  mathAnswers: [],
+  historySaved: false,
+  reviewMode: false, _stash: null,
+  timer: 1200, timerRunning: false, timerInt: null,
+  mathLoaded: false, philLoaded: false,
+  mathDone: false, philDone: false,
+  hintVisible: false,
+  sessionNum: SESSION_NUM,
+  tier: getTier(SESSION_NUM),
+};
+
+const fmt = s => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;
+const mk  = (tag, cls) => { const e=document.createElement(tag); if(cls) e.className=cls; return e; };
+
+function gradeColor(n) {
+  return n >= 8 ? '#0F6E56' : n >= 5 ? '#BA7517' : '#A32D2D';
+}
+
+/* ── Hint ── */
+function toggleHint() {
+  S.hintVisible = !S.hintVisible;
+  const t=document.getElementById('hint-text'), b=document.getElementById('hint-btn');
+  if (!t||!b) return;
+  t.classList.toggle('visible', S.hintVisible);
+  b.textContent = S.hintVisible ? '👁 Hide hint' : '💡 Show hint';
+}
+
+/* ── Root render ── */
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  const hdr = mk('div','header');
+  hdr.innerHTML = `
+    <div class="header-left">
+      <h1>Daily Mind Session</h1>
+      <p>Session ${S.sessionNum} &middot; <span style="color:var(--amber);font-weight:500">${S.tier.name}</span> &middot; ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button onclick="forceNewQuestions()" style="font-size:11px;padding:4px 10px;border:0.5px solid var(--border);border-radius:10px;background:none;color:var(--muted);cursor:pointer;font-family:inherit">&#8635; New questions</button>
+      <div class="timer-badge" id="timer-badge" style="color:${S.timer<180?'#A32D2D':'var(--amber)'}">
+        &#128336;&nbsp;<span id="timer-display">${fmt(S.timer)}</span>
+      </div>
+    </div>`;
+  app.appendChild(hdr);
+
+  const tabs = mk('div','tabs');
+  tabs.innerHTML = `
+    <button class="tab ${S.tab==='math'?'active':''}" onclick="switchTab('math')">Mathematics</button>
+    <button class="tab ${S.tab==='phil'?'active':''}" onclick="switchTab('phil')">Philosophy</button>
+    <button class="tab ${S.tab==='history'?'active':''}" onclick="switchTab('history')">History</button>`;
+  app.appendChild(tabs);
+
+  if (S.tab==='math') renderMath(app);
+  else if (S.tab==='phil') renderPhil(app);
+  else renderHistory(app);
+  startTimer();
+}
+
+/* ── Math section ── */
+function renderMath(app) {
+  if (!S.mathLoaded) { app.appendChild(loader('Generating your math exercises...')); loadMath(); return; }
+  if (S.mathDone)    { renderComplete(app,'math'); return; }
+
+  const exes=S.mathEx, idx=S.mathIdx;
+  app.appendChild(progressDots(exes,idx));
+
+  const ex=exes[idx];
+  S.hintVisible = false;
+
+  const card=mk('div','exercise-card');
+  const missedDate = ex.isReview && ex.missedOn
+    ? new Date(ex.missedOn).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
+  const exLabel = ex.isReview
+    ? `<span style="color:var(--amber)">&#8635; Review — missed ${missedDate}${(ex.timesMissed||1)>1?` (&times;${ex.timesMissed})`:''}</span> &middot; ${ex.type}`
+    : ex.type;
+  card.innerHTML=`
+    <div class="ex-label">${exLabel}</div>
+    <div class="ex-question ${ex.mono?'mono':''}">${ex.question}</div>
+    ${ex.hint?`<button class="hint-toggle" id="hint-btn" onclick="toggleHint()">💡 Show hint</button>
+    <div class="hint-text" id="hint-text">Hint: ${ex.hint}</div>`:''}
+    ${ex.answer_format?`<div class="answer-format"><span class="answer-format-label">Format</span><span class="answer-format-value">${answerFormatText(ex)}</span></div>`:''}
+    <div class="answer-row">
+      <input class="answer-input" id="ans-input" type="text" placeholder="your answer"
+        onkeydown="if(event.key==='Enter')checkAnswer()" autocomplete="off"/>
+      <button class="check-btn" onclick="checkAnswer()">Check &rarr;</button>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="insight-box" id="exp-box"><div class="insight-label">Working</div><div id="exp-txt"></div></div>
+    <div class="theory-box" id="theory-box">
+      <div class="theory-section">
+        <div class="theory-label">Theoretical basis</div>
+        <div class="theory-content" id="theory-txt"></div>
+      </div>
+      <div class="theory-section">
+        <div class="theory-label">Key formula</div>
+        <div class="theory-formula" id="formula-txt"></div>
+      </div>
+    </div>`;
+  app.appendChild(card);
+
+  const nav=mk('div','nav-row');
+  nav.innerHTML=`
+    <button class="nav-btn" onclick="skipMath()" style="color:var(--muted);font-size:13px">Skip</button>
+    <button class="nav-btn primary" id="math-next" onclick="advanceMath()" disabled>
+      ${idx<exes.length-1?'Next exercise &rarr;':'Finish Math &#10003;'}
+    </button>`;
+  app.appendChild(nav);
+
+  setTimeout(()=>{const i=document.getElementById('ans-input');if(i)i.focus();},80);
+}
+
+function normalise(s) {
+  return s.trim().toLowerCase()
+    .replace(/\s*\^\s*/g,'^')       // 9x ^ 2  →  9x^2
+    .replace(/\s*\*\s*/g,'*')       // 3 * x   →  3*x
+    .replace(/\s*\/\s*/g,'/')       // 5 / 14  →  5/14
+    .replace(/\s*=\s*/g,'=')        // x = 3   →  x=3
+    .replace(/\s*\+\s*/g,'+')       // x + 3   →  x+3
+    .replace(/\s*-\s*/g,'-')        // x - 3   →  x-3
+    .replace(/\s+or\s+/g,'or')      // x=2 or x=3 normalise spacing
+    .replace(/\s+/g,'');            // collapse remaining whitespace
+}
+
+/* ── Answer-format instruction: numeric answers always get a rounding
+     instruction; non-numeric (algebraic/alphanumeric) answers always get
+     an explicit format template. Computed from the answer itself, so the
+     question pool doesn't need per-entry maintenance. ── */
+function isPureNumericAnswer(raw) {
+  return /^-?\d+(\.\d+)?$/.test(raw.trim());
+}
+function answerFormatText(ex) {
+  const raw = String(ex.answer).trim();
+  if (isPureNumericAnswer(raw)) {
+    const decimals = (raw.split('.')[1] || '').length;
+    const roundText = decimals > 0
+      ? `Round your answer to ${decimals} decimal place${decimals>1?'s':''}.`
+      : `Enter a whole number (round to the nearest whole number if needed).`;
+    return `${ex.answer_format}. ${roundText}`;
+  }
+  return `${ex.answer_format}. Please match this format exactly.`;
+}
+
+function checkAnswer() {
+  const inp=document.getElementById('ans-input'), fb=document.getElementById('fb');
+  const expBox=document.getElementById('exp-box'), expTxt=document.getElementById('exp-txt');
+  const theoryBox=document.getElementById('theory-box');
+  const theoryTxt=document.getElementById('theory-txt'), formulaTxt=document.getElementById('formula-txt');
+  const nxt=document.getElementById('math-next');
+  if (!inp||!fb) return;
+
+  const ex=S.mathEx[S.mathIdx];
+  const ua = normalise(inp.value);
+  const ca = normalise(String(ex.answer));
+
+  // Exact normalised match OR numeric proximity (tolerance matches the
+  // requested rounding precision for that answer)
+  const numUA = parseFloat(ua.replace(/[^0-9.\-]/g,''));
+  const numCA = parseFloat(ca.replace(/[^0-9.\-]/g,''));
+  const isPureNum = ca.replace(/[^0-9.\-]/g,'') === ca;
+  const decimals = isPureNum ? (ca.split('.')[1]||'').length : 0;
+  const tolerance = Math.max(0.05, 0.5 * Math.pow(10, -decimals));
+  const numMatch = !isNaN(numUA) && !isNaN(numCA) && isPureNum && Math.abs(numUA - numCA) < tolerance;
+  const ok = ua === ca || numMatch;
+
+  if (!S.reviewMode) {
+    S.scores.total++;
+    S.mathAnswers[S.mathIdx] = {
+      question: ex.question, type: ex.type,
+      userAnswer: inp.value.trim(), correctAnswer: ex.answer, correct: ok,
+    };
+  }
+  if (ok) {
+    if (ex.isReview) clearMistake(ex);
+    if (!S.reviewMode) S.scores.correct++;
+    fb.className='feedback correct';
+    fb.textContent='✓ Correct! Well done.';
+    expBox.className='insight-box show';
+    expTxt.textContent=ex.explanation;
+  } else {
+    recordMistake(ex);
+    fb.className='feedback wrong';
+    fb.innerHTML=`✗ Not quite. Expected: <span style="font-family:'JetBrains Mono',monospace;color:inherit">${ex.answer}</span>`;
+    expBox.className='insight-box show';
+    expTxt.textContent=ex.explanation;
+    if (ex.theory && theoryBox) {
+      theoryTxt.textContent=ex.theory;
+      formulaTxt.textContent=ex.formula||'—';
+      theoryBox.className='theory-box show';
+    }
+  }
+  inp.disabled=true; if(nxt) nxt.disabled=false;
+}
+
+function skipMath(){
+  const ex=S.mathEx[S.mathIdx];
+  if (!S.reviewMode && !S.mathAnswers[S.mathIdx]) {
+    S.scores.total++;
+    S.mathAnswers[S.mathIdx] = { question: ex.question, type: ex.type, userAnswer: '(skipped)', correctAnswer: ex.answer, correct: false };
+    recordMistake(ex);
+  }
+  advanceMath(true);
+}
+function advanceMath(skip=false){
+  if(!skip){const i=document.getElementById('ans-input');if(i&&!i.disabled){checkAnswer();return;}}
+  S.mathIdx<S.mathEx.length-1?S.mathIdx++:S.mathDone=true;
+  render();
+}
+
+/* ── Philosophy section ── */
+function renderPhil(app) {
+  if (!S.philLoaded) { app.appendChild(loader('Preparing your philosophy prompts...')); loadPhil(); return; }
+  if (S.philDone)    { renderComplete(app,'phil'); return; }
+
+  const exes=S.philEx, idx=S.philIdx;
+  app.appendChild(progressDots(exes,idx));
+
+  const ex=exes[idx];
+  const graded=S.philGrades[idx]||null;
+
+  const card=mk('div','phil-card');
+  const catLabel = ex.category==='theoretical'
+    ? 'Q1 · Theoretical — Open-Mindedness Check'
+    : 'Q2 · Applied — Real-World Reasoning';
+  card.innerHTML=`
+    <div class="phil-type-badge">${catLabel} · ${ex.type}</div>
+    <div class="phil-quote">${ex.question}</div>
+    <div class="phil-prompt">${ex.prompt}</div>
+    <textarea class="reflect-area" id="reflect" ${graded?'disabled':''}
+      placeholder="Write your response — argue a position, challenge the premise, or connect it to your own experience...">${graded?graded.reflection:''}</textarea>
+    <button class="grade-btn" id="grade-btn" onclick="gradePhil()" ${graded?'disabled':''}>
+      ${graded?'&#10003; Reviewed':'&#9998;&nbsp;Submit for review'}
+    </button>
+    <div class="grading-loader" id="g-loader">
+      <div class="g-dot"></div><div class="g-dot"></div><div class="g-dot"></div>
+      <span>Evaluating your response&hellip;</span>
+    </div>`;
+
+  if (graded) card.appendChild(buildScorecard(graded));
+
+  const ctxBox=mk('div','insight-box');
+  ctxBox.id='ctx-box';
+  ctxBox.innerHTML=`<div class="insight-label">Philosophical context</div><div>${ex.insight}</div>`;
+  card.appendChild(ctxBox);
+
+  app.appendChild(card);
+
+  const nav=mk('div','nav-row');
+  nav.innerHTML=`
+    <button class="nav-btn" onclick="showCtx()" style="color:var(--muted);font-size:13px">
+      &#128161; Show context
+    </button>
+    <button class="nav-btn primary" id="phil-next" onclick="advancePhil()" ${!graded?'disabled':''}>
+      ${idx<exes.length-1?'Next prompt &rarr;':'Finish Philosophy &#10003;'}
+    </button>`;
+  app.appendChild(nav);
+}
+
+/* ── Local philosophy scoring (works without API) ── */
+function scoreLocally(reflection) {
+  const t   = reflection.toLowerCase();
+  const wc  = reflection.trim().split(/\s+/).length;
+
+  // Logic — logical connectors, developed argument length
+  const logicKw = ['because','therefore','thus','hence','since','given that','consequently','it follows','implies','demonstrates','shows that','if ','then ','which means','this suggests'];
+  const lHits = logicKw.filter(w => t.includes(w)).length;
+  const ls = Math.min(10, Math.max(1, 4 + Math.min(3,lHits) + (wc>80?1:0) + (wc>160?1:0) - (wc<35?2:0)));
+
+  // Depth — abstract vocabulary, use of examples
+  const depthKw = ['understanding','knowledge','truth','reality','existence','meaning','consciousness','perception','assumption','principle','theory','underlying','beyond','deeper','surface','iceberg','scope','holistic','comprehensive'];
+  const dHits = depthKw.filter(w => t.includes(w)).length;
+  const hasEx = /for example|such as|instance|imagine|consider|like when/.test(t);
+  const ds = Math.min(10, Math.max(1, 4 + Math.min(3,dHits) + (hasEx?1:0) + (wc>120?1:0)));
+
+  // References — philosopher names, philosophical terms
+  const thinkers = ['socrates','plato','aristotle','kant','descartes','hume','locke','nietzsche','hegel','sartre','camus','wittgenstein','russell','feynman','popper','foucault','rawls','spinoza','leibniz'];
+  const terms    = ['epistemology','ontology','metaphysics','dialectic','empirical','a priori','categorical','phenomenology','rationalism','empiricism','deontology','utilitarianism'];
+  const tHits = thinkers.filter(p => t.includes(p)).length;
+  const termHits = terms.filter(p => t.includes(p)).length;
+  const hasRef = /science|evidence|argument|logic|reason|philosophy|theory|intellectual/.test(t);
+  const rs = Math.min(10, Math.max(1, 3 + tHits*2 + termHits + (hasRef?1:0)));
+
+  // Openness — counterargument, hedging, multiple perspectives
+  const counterKw = ['however','but ','although','yet ','while ','on the other hand','alternatively','conversely','despite','nevertheless','both sides','debating'];
+  const hedgeKw   = ['perhaps','might','could','seems','arguably','possibly','suggests','may ','appears'];
+  const persKw    = ['another view','different perspective','some argue','others believe','one could','it depends','both'];
+  const cHits = counterKw.filter(w => t.includes(w)).length;
+  const hHits = hedgeKw.filter(w => t.includes(w)).length;
+  const pHits = persKw.filter(w => t.includes(w)).length;
+  const os = Math.min(10, Math.max(1, 4 + Math.min(2,cHits) + Math.min(2,hHits) + Math.min(2,pHits)));
+
+  const overall = Math.round((ls+ds+rs+os)/4);
+
+  const logicComment = ls>=7
+    ? 'Your reasoning is well-structured — ideas connect clearly with logical progression.'
+    : ls>=5
+    ? 'The argument has a solid core. Try using connectors like "therefore" or "this implies" to make the chain of reasoning explicit.'
+    : 'Focus on linking your ideas with logical connectors (because, therefore, it follows that) to build a clearer argument.';
+
+  const depthComment = ds>=7
+    ? 'You went beyond the surface and engaged with the underlying concepts — that\'s exactly the right instinct.'
+    : ds>=5
+    ? 'Good engagement with the question. Next time, question the premise itself — what assumptions does the question make?'
+    : 'Try to push one level deeper. Don\'t just answer the question — ask what the question assumes, and whether that assumption holds.';
+
+  const refComment = rs>=7
+    ? 'Strong grounding — you either named philosophical traditions or captured their spirit naturally in your thinking.'
+    : rs>=4
+    ? 'Your thinking echoes philosophical ideas even without naming them. As you progress, connect them to thinkers encountered in your sessions.'
+    : 'This develops with time. Try associating your ideas with concepts from sessions — the Feynman technique, Socratic method, etc.';
+
+  const opennessComment = os>=7
+    ? 'You demonstrated intellectual flexibility — acknowledging complexity and considering more than one side.'
+    : os>=5
+    ? 'You took a clear position, which is good. Next time, also steelman the opposing view before dismissing it.'
+    : 'Try acknowledging the strongest counterargument before making your case — this is what separates opinion from philosophy.';
+
+  const summaries = [
+    `A genuine philosophical response at ${overall}/10. You engaged the question seriously rather than just answering it — that is the right instinct. Keep pushing yourself to question your own premises next time.`,
+    `Score: ${overall}/10. Your directness and clarity are strengths. The next level is to hold your own conclusion up to scrutiny — what would a thoughtful critic say, and how would you respond?`,
+    `${overall}/10 — solid foundation. You are developing the habit of examined thinking. Focus on going one level deeper each session: not just what you believe, but why, and whether that why survives challenge.`,
+  ];
+
+  return {
+    logic:      { score:ls, comment:logicComment },
+    depth:      { score:ds, comment:depthComment },
+    references: { score:rs, comment:refComment },
+    openness:   { score:os, comment:opennessComment },
+    overall,
+    summary: summaries[Math.floor(Math.random()*summaries.length)],
+    reflection,
+    isLocal: true,
+  };
+}
+
+async function gradePhil() {
+  const textarea  = document.getElementById('reflect');
+  const gradeBtn  = document.getElementById('grade-btn');
+  const gLoader   = document.getElementById('g-loader');
+  const philNext  = document.getElementById('phil-next');
+  if (!textarea) return;
+
+  const reflection = textarea.value.trim();
+  if (reflection.length < 30) {
+    textarea.style.borderColor = '#A32D2D';
+    textarea.placeholder = 'Please write at least a sentence or two before submitting.';
+    return;
+  }
+
+  gradeBtn.disabled = true;
+  textarea.disabled = true;
+  gLoader.classList.add('show');
+
+  const ex = S.philEx?.[S.philIdx];
+
+  // Try API first; fall back to local scoring if anything fails
+  let result = null;
+  try {
+    const clean = s => (s||'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,'').trim();
+    const prompt =
+`Grade this philosophy response. Be encouraging and specific.
+
+Question: ${clean(ex?.question)}
+Context: ${clean(ex?.prompt)}
+Student response: ${clean(reflection)}
+
+Reply in exactly this format, one line each, no extra text:
+
+LOGIC_SCORE: 7
+LOGIC_COMMENT: Comment here.
+DEPTH_SCORE: 5
+DEPTH_COMMENT: Comment here.
+REFERENCES_SCORE: 4
+REFERENCES_COMMENT: Comment here.
+OPENNESS_SCORE: 8
+OPENNESS_COMMENT: Comment here.
+SUMMARY: Overall summary here.`;
+
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 600, messages: [{ role:'user', content:prompt }] })
+    });
+    const data = await r.json();
+    if (!r.ok || data.error || !data.content?.[0]?.text) throw new Error('API unavailable');
+
+    const text = data.content[0].text;
+    const get  = key => { const m=text.match(new RegExp(`^${key}:\\s*(.+)`,'mi')); return m?m[1].trim():''; };
+    const sc   = key => Math.min(10, Math.max(1, parseInt(get(key))||5));
+
+    const ls=sc('LOGIC_SCORE'), ds=sc('DEPTH_SCORE'), rs=sc('REFERENCES_SCORE'), os=sc('OPENNESS_SCORE');
+    result = {
+      logic:      { score:ls, comment: get('LOGIC_COMMENT')      || '—' },
+      depth:      { score:ds, comment: get('DEPTH_COMMENT')      || '—' },
+      references: { score:rs, comment: get('REFERENCES_COMMENT') || '—' },
+      openness:   { score:os, comment: get('OPENNESS_COMMENT')   || '—' },
+      overall: Math.round((ls+ds+rs+os)/4),
+      summary: get('SUMMARY') || '—',
+      reflection,
+      isLocal: false,
+    };
+  } catch(e) {
+    // Silently fall back to local scoring
+    result = scoreLocally(reflection);
+  }
+
+  S.philGrades[S.philIdx] = result;
+  gLoader.classList.remove('show');
+  gradeBtn.textContent = '✓ Reviewed';
+
+  const ctxBox = document.getElementById('ctx-box');
+  if (ctxBox) ctxBox.before(buildScorecard(result));
+  if (philNext) philNext.disabled = false;
+
+  const prev = document.getElementById('grade-error');
+  if (prev) prev.remove();
+}
+
+function buildScorecard(result) {
+  const criteria=[
+    {key:'logic',      label:'Logical coherence',            icon:'🔗'},
+    {key:'depth',      label:'Depth of thought',             icon:'🌊'},
+    {key:'references', label:'Philosophical grounding',      icon:'📚'},
+    {key:'openness',   label:'Open-mindedness & originality',icon:'✨'},
+  ];
+
+  const sc=mk('div','scorecard');
+  const overall=Number(result.overall)||0;
+  const oColor=gradeColor(overall);
+
+  // Header — safe to use innerHTML for structural parts only
+  const hdr=mk('div','scorecard-header');
+  const titleEl=mk('div','scorecard-title');
+  titleEl.textContent = result.isLocal ? 'Local review' : 'Review';
+  const scoreEl=mk('div','overall-score'); scoreEl.style.color=oColor;
+  scoreEl.textContent=String(overall);
+  const suffix=mk('span',''); suffix.textContent='/10';
+  scoreEl.appendChild(suffix);
+  hdr.appendChild(titleEl); hdr.appendChild(scoreEl);
+  sc.appendChild(hdr);
+
+  // Criteria — use textContent for all model-generated text
+  const grid=mk('div','criteria-grid');
+  for (const c of criteria) {
+    const d=result[c.key];
+    if (!d) continue;
+    const score=Number(d.score)||0;
+    const col=gradeColor(score);
+
+    const row=mk('div','criterion');
+
+    const top=mk('div','criterion-top');
+    const nameEl=mk('div','criterion-name'); nameEl.textContent=`${c.icon} ${c.label}`;
+    const sLabel=mk('div','criterion-score'); sLabel.style.color=col; sLabel.textContent=`${score}/10`;
+    top.appendChild(nameEl); top.appendChild(sLabel);
+
+    const bar=mk('div','grade-bar');
+    const fill=mk('div','grade-bar-fill');
+    fill.style.width=`${Math.round((score/10)*100)}%`;
+    fill.style.background=col;
+    bar.appendChild(fill);
+
+    const commentEl=mk('div','criterion-comment');
+    commentEl.textContent=String(d.comment||'');
+
+    row.appendChild(top); row.appendChild(bar); row.appendChild(commentEl);
+    grid.appendChild(row);
+  }
+  sc.appendChild(grid);
+
+  // Summary — textContent prevents any HTML injection
+  const summaryEl=mk('div','scorecard-summary');
+  const label=mk('strong',''); label.textContent='Overall feedback';
+  summaryEl.appendChild(label);
+  summaryEl.appendChild(document.createTextNode('\u00a0'+(result.summary||'')));
+  sc.appendChild(summaryEl);
+
+  return sc;
+}
+
+function showCtx() { const b=document.getElementById('ctx-box'); if(b) b.className='insight-box show'; }
+
+function advancePhil() {
+  S.philIdx<S.philEx.length-1?S.philIdx++:S.philDone=true;
+  render();
+}
+
+/* ── Quiz history (offline, localStorage) ── */
+const HISTORY_KEY = 'dms_quiz_history';
+
+/* ── Mistake queue (spaced repetition) ──
+   Missed questions are stored and resurface until answered correctly:
+   one is appended to each daily session as a labeled Review question,
+   and the History tab offers a full Review mode. ── */
+const MISTAKES_KEY = 'dms_mistakes';
+function loadMistakes() {
+  try { return JSON.parse(localStorage.getItem(MISTAKES_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveMistakes(m) {
+  try { localStorage.setItem(MISTAKES_KEY, JSON.stringify(m)); } catch(e) {}
+}
+function recordMistake(ex) {
+  const m = loadMistakes();
+  const found = m.find(q => q.question === ex.question);
+  if (found) {
+    found.timesMissed = (found.timesMissed || 1) + 1;
+    found.missedOn = new Date().toISOString();
+  } else {
+    m.push({
+      type: ex.type, question: ex.question, answer: ex.answer,
+      answer_format: ex.answer_format, mono: ex.mono, hint: ex.hint,
+      explanation: ex.explanation, theory: ex.theory, formula: ex.formula,
+      missedOn: new Date().toISOString(), timesMissed: 1,
+    });
+  }
+  while (m.length > 50) m.shift();
+  saveMistakes(m);
+}
+function clearMistake(ex) {
+  saveMistakes(loadMistakes().filter(q => q.question !== ex.question));
+}
+function saveQuizHistory() {
+  if (S.historySaved) return;
+  try {
+    const avgPhil = S.philGrades.length
+      ? Math.round((S.philGrades.reduce((a,b)=>a+(b.overall||0),0)/S.philGrades.length)*10)/10
+      : null;
+    const record = {
+      date: new Date().toISOString(),
+      sessionNum: S.sessionNum,
+      tier: S.tier.name,
+      mathScore: { correct: S.scores.correct, total: S.scores.total },
+      mathDetail: S.mathAnswers.filter(Boolean),
+      philAvg: avgPhil,
+      philDetail: S.philEx.map((ex,i) => ({
+        category: ex.category,
+        type: ex.type,
+        question: ex.question,
+        reflection: (S.philGrades[i] && S.philGrades[i].reflection) || '',
+        overall: (S.philGrades[i] && S.philGrades[i].overall) ?? null,
+      })),
+    };
+    const existing = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    existing.push(record);
+    while (existing.length > 200) existing.shift();
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(existing));
+    S.historySaved = true;
+  } catch(e) { /* storage unavailable — fail silently, session still usable */ }
+}
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch(e) { return []; }
+}
+function downloadHistory() {
+  try {
+    const data = localStorage.getItem(HISTORY_KEY) || '[]';
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `daily-mind-session-history-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  } catch(e) {
+    alert('Download failed on this device — try opening the History tab and copying the data manually.');
+  }
+}
+
+/* ── Complete screens ── */
+function renderComplete(app, which) {
+  if (S.reviewMode) {
+    const remaining = loadMistakes().length;
+    const div=mk('div','complete-screen');
+    div.innerHTML=`<span class="complete-icon">&#8635;</span><h2>Review complete</h2>
+      <p>${remaining===0
+        ? 'Every mistake cleared — nothing left in your review queue.'
+        : `${remaining} question${remaining>1?'s':''} still in your review queue. Missed ones stay until you get them right.`}</p>
+      <button class="restart-btn" onclick="exitReview()">Back to today's session</button>`;
+    app.appendChild(div);
+    return;
+  }
+  const both=S.mathDone&&S.philDone;
+  if (both) saveQuizHistory();
+  const div=mk('div','complete-screen');
+
+  const avgPhil=S.philGrades.length
+    ? (S.philGrades.reduce((a,b)=>a+(b.overall||0),0)/S.philGrades.length).toFixed(1)
+    : '—';
+
+  if (which==='math'&&!S.philDone) {
+    div.innerHTML=`<span class="complete-icon">✦</span><h2>Math complete</h2>
+      <p>Score: ${S.scores.correct}/${S.scores.total}. Head to Philosophy to finish.</p>
+      <button class="restart-btn" onclick="switchTab('phil')">Go to Philosophy &rarr;</button>`;
+  } else if (which==='phil'&&!both) {
+    div.innerHTML=`<span class="complete-icon">◈</span><h2>Philosophy complete</h2>
+      <p>Average review score: ${avgPhil}/10. Finish the Math section to complete your session.</p>
+      <button class="restart-btn" onclick="switchTab('math')">Go to Math &rarr;</button>`;
+  } else {
+    div.innerHTML=`<span class="complete-icon">◎</span><h2>Session ${S.sessionNum} complete</h2>
+      <p>Well done. Tomorrow's session will be at <strong>${getTier(S.sessionNum+1).name}</strong> level.</p>
+      <div class="stats-row">
+        <div class="stat-pill"><strong>${S.scores.correct}/${S.scores.total}</strong>math score</div>
+        <div class="stat-pill"><strong>${avgPhil}/10</strong>philosophy avg</div>
+        <div class="stat-pill"><strong>${fmt(1200-S.timer)}</strong>time used</div>
+      </div>
+      <button class="restart-btn" onclick="restartSession()">New session &#8635;</button>
+      <br><button onclick="hardResetProgress()" style="margin-top:0.75rem;background:none;border:none;font-size:12px;color:var(--hint);cursor:pointer;font-family:inherit">Reset progress to Day 1</button>`;
+  }
+  app.appendChild(div);
+}
+
+/* ── Review mode: practice all pending mistakes without touching
+     today's session state or history. ── */
+function startReviewSession() {
+  const mistakes = loadMistakes();
+  if (!mistakes.length) return;
+  S._stash = { mathEx:S.mathEx, mathIdx:S.mathIdx, mathDone:S.mathDone, mathLoaded:S.mathLoaded };
+  S.reviewMode = true;
+  S.mathEx = mistakes.slice(0, 7).map(q => ({ ...q, isReview: true }));
+  S.mathIdx = 0; S.mathDone = false; S.mathLoaded = true;
+  S.tab = 'math';
+  render();
+}
+function exitReview() {
+  if (S._stash) { Object.assign(S, S._stash); S._stash = null; }
+  S.reviewMode = false;
+  S.tab = 'history';
+  render();
+}
+
+/* ── History view ── */
+function renderHistory(app) {
+  const history = loadHistory().slice().reverse(); // most recent first
+  const pendingMistakes = loadMistakes().length;
+  const wrap = mk('div','exercise-card');
+
+  if (pendingMistakes > 0) {
+    const reviewBtn = mk('button');
+    reviewBtn.innerHTML = `&#8635; Review mistakes (${pendingMistakes})`;
+    reviewBtn.style.cssText = 'margin-bottom:1rem;font-size:13px;font-weight:500;padding:9px 18px;border:none;border-radius:var(--rm);background:var(--amber);color:#fff;cursor:pointer;font-family:inherit';
+    reviewBtn.onclick = startReviewSession;
+    wrap.appendChild(reviewBtn);
+  }
+
+  if (!history.length) {
+    const empty = mk('div');
+    empty.innerHTML = `
+      <div class="ex-label">History</div>
+      <div class="ex-question" style="font-size:14px;line-height:1.6">
+        No completed sessions yet. Finish both Math and Philosophy in a session and it'll show up here — stored locally on this device.
+      </div>`;
+    wrap.appendChild(empty);
+    app.appendChild(wrap);
+    return;
+  }
+
+  const header = mk('div','ex-label');
+  header.textContent = `${history.length} session${history.length>1?'s':''} recorded`;
+  wrap.appendChild(header);
+
+  const list = mk('div');
+  list.style.cssText = 'display:flex;flex-direction:column;gap:0.6rem;margin-top:0.75rem';
+
+  for (const rec of history) {
+    const d = new Date(rec.date);
+    const dateLabel = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    const details = document.createElement('details');
+    details.style.cssText = 'border:0.5px solid var(--border);border-radius:var(--rm);overflow:hidden';
+
+    const summary = document.createElement('summary');
+    summary.style.cssText = 'padding:10px 14px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:10px;background:var(--bg2)';
+    summary.innerHTML = `
+      <span><strong>Session ${rec.sessionNum}</strong> &middot; ${dateLabel} &middot; <span style="color:var(--muted)">${rec.tier}</span></span>
+      <span style="color:var(--muted);white-space:nowrap">${rec.mathScore.correct}/${rec.mathScore.total} math &middot; ${rec.philAvg??'—'}/10 phil</span>`;
+    details.appendChild(summary);
+
+    const body = mk('div');
+    body.style.cssText = 'padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.6';
+
+    const mathTitle = mk('div'); mathTitle.style.cssText='font-weight:500;color:var(--text);margin-bottom:4px';
+    mathTitle.textContent = 'Math';
+    body.appendChild(mathTitle);
+    for (const m of rec.mathDetail) {
+      const row = mk('div'); row.style.marginBottom='6px';
+      const mark = m.correct ? '✓' : '✗';
+      const color = m.correct ? 'var(--teal)' : '#A32D2D';
+      row.innerHTML = `<span style="color:${color}">${mark}</span> ${escapeHtml(m.type)} — your answer: <span style="font-family:'JetBrains Mono',monospace">${escapeHtml(m.userAnswer)}</span>${m.correct?'':` (correct: <span style="font-family:'JetBrains Mono',monospace">${escapeHtml(String(m.correctAnswer))}</span>)`}`;
+      body.appendChild(row);
+    }
+
+    const philTitle = mk('div'); philTitle.style.cssText='font-weight:500;color:var(--text);margin:10px 0 4px';
+    philTitle.textContent = 'Philosophy';
+    body.appendChild(philTitle);
+    for (const p of rec.philDetail) {
+      const row = mk('div'); row.style.marginBottom='8px';
+      const label = p.category==='theoretical' ? 'Theoretical' : 'Applied';
+      row.innerHTML = `<div style="color:var(--text);font-weight:500;font-size:12px">${label} — ${p.overall??'—'}/10</div><div style="margin-top:2px">${escapeHtml(p.reflection || '(not answered)')}</div>`;
+      body.appendChild(row);
+    }
+
+    details.appendChild(body);
+    list.appendChild(details);
+  }
+
+  wrap.appendChild(list);
+
+  const dl = mk('button');
+  dl.textContent = '⬇ Download history as JSON';
+  dl.style.cssText = 'margin-top:1rem;font-size:12px;padding:6px 14px;border:0.5px solid var(--border2);border-radius:var(--rm);background:transparent;color:var(--text);cursor:pointer;font-family:inherit';
+  dl.onclick = downloadHistory;
+  wrap.appendChild(dl);
+
+  app.appendChild(wrap);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ── Timer ── */
+function startTimer() {
+  if (S.timerRunning) return;
+  S.timerRunning=true;
+  S.timerInt=setInterval(()=>{
+    if (S.timer>0) {
+      S.timer--;
+      const d=document.getElementById('timer-display'); if(d) d.textContent=fmt(S.timer);
+      if (S.timer<180) { const b=document.getElementById('timer-badge'); if(b) b.style.color='#A32D2D'; }
+    } else clearInterval(S.timerInt);
+  },1000);
+}
+
+function switchTab(tab) { S.tab=tab; render(); }
+
+function forceNewQuestions() {
+  // Advance by 1 to get a completely fresh set of questions
+  try {
+    const n = getSessionCount() + 1;
+    localStorage.setItem('dms_session_count', String(n));
+    // Keep today's date so normal daily increment still works tomorrow
+  } catch(e) {}
+  clearInterval(S.timerInt);
+  const nextNum = getSessionCount();
+  S = {tab:'math', mathEx:[], philEx:[], mathIdx:0, philIdx:0,
+       scores:{correct:0,total:0}, philGrades:[],
+       mathAnswers:[], historySaved:false, reviewMode:false, _stash:null,
+       timer:1200, timerRunning:false, timerInt:null,
+       mathLoaded:false, philLoaded:false, mathDone:false, philDone:false,
+       hintVisible:false, sessionNum:nextNum, tier:getTier(nextNum)};
+  _ROT = null;
+  render();
+}
+function restartSession() {
+  clearInterval(S.timerInt);
+  const nextNum = incrementSession();
+  S={tab:'math',mathEx:[],philEx:[],mathIdx:0,philIdx:0,scores:{correct:0,total:0},philGrades:[],
+     mathAnswers:[],historySaved:false,reviewMode:false,_stash:null,
+     timer:1200,timerRunning:false,timerInt:null,mathLoaded:false,philLoaded:false,mathDone:false,philDone:false,
+     hintVisible:false,sessionNum:nextNum,tier:getTier(nextNum)};
+  render();
+}
+function hardResetProgress() {
+  if (!confirm('Reset all session progress back to Day 1?')) return;
+  resetSessionCount();
+  clearInterval(S.timerInt);
+  S={tab:'math',mathEx:[],philEx:[],mathIdx:0,philIdx:0,scores:{correct:0,total:0},philGrades:[],
+     mathAnswers:[],historySaved:false,reviewMode:false,_stash:null,
+     timer:1200,timerRunning:false,timerInt:null,mathLoaded:false,philLoaded:false,mathDone:false,philDone:false,
+     hintVisible:false,sessionNum:1,tier:getTier(1)};
+  _ROT = null; // force rotation to recompute
+  render();
+}
+
+/* ── UI helpers ── */
+function loader(msg) {
+  const d=mk('div','loading-state');
+  d.innerHTML=`<div class="loading-dots"><span></span><span></span><span></span></div>
+    <p style="margin-top:1rem;font-size:14px">${msg}</p>`;
+  return d;
+}
+function progressDots(exes,idx) {
+  const d=mk('div','progress-row');
+  d.innerHTML=exes.map((_,i)=>`<div class="dot ${i<idx?'done':i===idx?'active':''}"></div>`).join('')+
+    `<span class="progress-label">${idx+1} of ${exes.length}</span>`;
+  return d;
+}
+
+/* ── Date + session seeded RNG ── */
+function makeDailyRng(sessionNum) {
+  const d = new Date();
+  let s = ((d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate()) * 97 + (sessionNum||1) * 31) | 0;
+  if (s === 0) s = 1;
+  // Warm-up passes to ensure good mixing before first use
+  for (let i=0;i<20;i++) { s^=s<<13; s^=s>>17; s^=s<<5; }
+  return () => { s^=s<<13; s^=s>>17; s^=s<<5; return (s>>>0)/4294967296; };
+}
+function seededShuffle(arr, rng) {
+  const a=[...arr];
+  for (let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+/* ── Large question pool, split by difficulty band ── */
+const QPOOL = {
+  warmup:[
+    {type:"Arithmetic",question:"Calculate: 348 × 15",answer:"5220",answer_format:"Type a plain number, e.g. 1234",mono:false,hint:"348×10 + 348×5",explanation:"348×10=3480, 348×5=1740, total=5220",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 27 × 43",answer:"1161",answer_format:"Type a plain number, e.g. 500",mono:false,hint:"27×40 + 27×3",explanation:"27×40=1080, 27×3=81, total=1161",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 756 ÷ 12",answer:"63",answer_format:"Type a plain number, e.g. 40",mono:false,hint:"756÷6=126, 126÷2=63",explanation:"756÷6=126, 126÷2=63",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 64 × 25",answer:"1600",answer_format:"Type a plain number, e.g. 800",mono:false,hint:"64×25 = 64×100÷4",explanation:"64×100=6400, 6400÷4=1600",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 936 ÷ 18",answer:"52",answer_format:"Type a plain number, e.g. 30",mono:false,hint:"936÷9=104, 104÷2=52",explanation:"936÷9=104, 104÷2=52",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 85 × 36",answer:"3060",answer_format:"Type a plain number, e.g. 2000",mono:false,hint:"85×30 + 85×6",explanation:"85×30=2550, 85×6=510, total=3060",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 1440 ÷ 24",answer:"60",answer_format:"Type a plain number, e.g. 45",mono:false,hint:"1440÷8=180, 180÷3=60",explanation:"1440÷8=180, 180÷3=60",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 124 × 32",answer:"3968",answer_format:"Type a plain number, e.g. 2000",mono:false,hint:"124×30 + 124×2",explanation:"124×30=3720, 124×2=248, total=3968",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 47 × 54",answer:"2538",answer_format:"Type a plain number, e.g. 1800",mono:false,hint:"47×50 + 47×4",explanation:"47×50=2350, 47×4=188, total=2538",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 2025 ÷ 45",answer:"45",answer_format:"Type a plain number, e.g. 30",mono:false,hint:"45×40=1800, 2025−1800=225, 225÷45=5",explanation:"45×45=2025, so 2025÷45=45",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 175 × 16",answer:"2800",answer_format:"Type a plain number, e.g. 1500",mono:false,hint:"175×16 = 175×8×2",explanation:"175×8=1400, 1400×2=2800",theory:"",formula:""},
+    {type:"Arithmetic",question:"Calculate: 3528 ÷ 42",answer:"84",answer_format:"Type a plain number, e.g. 50",mono:false,hint:"42×80=3360, 3528−3360=168=42×4",explanation:"42×84=3528, so 3528÷42=84",theory:"",formula:""},
+  ],
+  easy:[
+    /* Direct algebra */
+    {type:"Linear Equations",question:"Solve for x:\n4x + 9 = 37",answer:"x=7",answer_format:"Type as x=number, e.g. x=3",mono:true,hint:"Subtract 9 from both sides, then divide by 4",explanation:"4x=28, x=7",theory:"Isolate the variable by applying inverse operations equally to both sides.",formula:"ax + b = c  →  x = (c-b)/a"},
+    {type:"Linear Equations",question:"Solve for x:\n7x − 11 = 3x + 9",answer:"x=5",answer_format:"Type as x=number, e.g. x=2",mono:true,hint:"Collect x terms on one side, constants on the other",explanation:"4x=20, x=5",theory:"Move variable terms to one side and constants to the other, then divide.",formula:"ax + b = cx + d  →  x = (d-b)/(a-c)"},
+    {type:"Percentages",question:"A jacket costs $240 and is on sale for 30% off.\nWhat is the sale price?",answer:"168",answer_format:"Type a plain number, e.g. 100",mono:false,hint:"Find 70% of 240",explanation:"240×0.70=$168",theory:"A percentage discount multiplies the original price by (1 − rate).",formula:"Sale price = Original × (1 - discount/100)"},
+    {type:"Percentages",question:"A salary of $4,500 increases by 8%.\nWhat is the new salary?",answer:"4860",answer_format:"Type a plain number, e.g. 3000",mono:false,hint:"New = 4500 × 1.08",explanation:"4500×1.08=$4860",theory:"A percentage increase multiplies the original by (1 + rate).",formula:"New = Original × (1 + r/100)"},
+    {type:"Fractions",question:"Simplify: 144 / 168",answer:"6/7",answer_format:"Type as a fraction, e.g. 3/5",mono:true,hint:"GCD of 144 and 168 is 24",explanation:"144÷24=6, 168÷24=7 → 6/7",theory:"To simplify, divide numerator and denominator by their greatest common divisor.",formula:"a/b simplified = (a÷GCD)/(b÷GCD)"},
+    {type:"Fractions",question:"Calculate: 3/4 + 5/6",answer:"19/12",answer_format:"Type as a fraction, e.g. 7/8",mono:true,hint:"Common denominator is 12",explanation:"9/12 + 10/12 = 19/12",theory:"To add fractions, find the LCM of the denominators, convert, then add numerators.",formula:"a/b + c/d = (ad + bc) / bd"},
+    {type:"Geometry",question:"A triangle has base 18 cm and height 11 cm.\nWhat is its area?",answer:"99",answer_format:"Type a plain number, e.g. 60",mono:false,hint:"Area = (1/2) × base × height",explanation:"(1/2)×18×11 = 99 cm²",theory:"The area of a triangle is half the area of the enclosing rectangle.",formula:"Area = (1/2) × base × height"},
+    {type:"Geometry",question:"A parallelogram has base 14 cm and height 8 cm.\nWhat is its area?",answer:"112",answer_format:"Type a plain number, e.g. 80",mono:false,hint:"Area = base × height",explanation:"14×8 = 112 cm²",theory:"A parallelogram's area equals base × perpendicular height — the same formula as a rectangle.",formula:"Area = base × height"},
+    {type:"Percentages",question:"What is 35% of 160?",answer:"56",answer_format:"Type a plain number, e.g. 40",mono:false,hint:"Multiply 160 by 0.35",explanation:"160 × 0.35 = 56",theory:"'Percent' means per hundred. Multiplying by the decimal form gives the portion of the whole.",formula:"Part = Whole × (percentage / 100)"},
+    {type:"Reverse Percentage",question:"A phone costs $306 after a 15% discount.\nWhat was the original price?",answer:"360",answer_format:"Type a plain number, e.g. 400",mono:false,hint:"$306 represents 85% of the original. Divide by 0.85.",explanation:"306 ÷ 0.85 = $360",theory:"To reverse a percentage discount, divide by (1 − rate). Never subtract the rate from the discounted price.",formula:"Original = Final / (1 - rate)"},
+    {type:"Simple Interest",question:"$800 is deposited at 5% simple interest per year.\nWhat is the total after 2 years?",answer:"880",answer_format:"Type a plain number, e.g. 700",mono:false,hint:"Interest = Principal × rate × time",explanation:"I = 800×0.05×2 = $80; Total = $880",theory:"Simple interest accrues only on the original principal, unlike compound interest.",formula:"I = P × r × t ; Total = P + I"},
+    {type:"Ratio & Proportion",question:"A ratio of blue to red is 2:5.\nIf there are 35 red tiles, how many blue tiles are there?",answer:"14",answer_format:"Type a plain number, e.g. 10",mono:false,hint:"Find the multiplier: 35÷5=7. Apply to blue.",explanation:"35÷5=7; blue=2×7=14",theory:"All parts of a ratio scale by the same multiplier. Identify the multiplier from the known quantity.",formula:"Multiplier = known / ratio part"},
+    /* Reasoning questions */
+    {type:"Divisibility Reasoning",question:"Without long division, determine if 47,853 is divisible by 9.\nState yes or no, and explain your reasoning.",answer:"yes",answer_format:"Type yes or no",mono:false,hint:"Add all the digits together. If the sum is divisible by 9, so is the number.",explanation:"4+7+8+5+3=27. 27÷9=3 exactly. So 47,853 is divisible by 9.",theory:"A number is divisible by 9 if and only if its digit sum is divisible by 9. This follows from the fact that 10≡1 (mod 9), so each digit contributes its face value to the remainder.",formula:"Divisibility by 9: digit sum divisible by 9"},
+    {type:"Number Pattern — Reasoning",question:"The sum of the first n odd numbers always equals n².\n1+3=4=2², 1+3+5=9=3².\nUsing this pattern only — no addition — find: 1+3+5+...+19",answer:"100",answer_format:"Type a plain number, e.g. 25",mono:true,hint:"Count the odd numbers: how many terms are in 1,3,5,...,19?",explanation:"There are 10 odd numbers (1,3,5,7,9,11,13,15,17,19). Sum = 10² = 100.",theory:"The pattern 1+3+...+(2n−1)=n² can be proven geometrically: each odd number adds an L-shaped border to a square. This is a classic proof by visual induction.",formula:"1+3+5+...+(2n-1) = n²"},
+    {type:"Harmonic Mean — Reasoning",question:"You drive 60 km/h going and 40 km/h returning, covering the same distance each way.\nWhat is your average speed for the whole round trip?",answer:"48",answer_format:"Type a plain number, e.g. 50",mono:false,hint:"Average speed = total distance ÷ total time. Let distance = d each way.",explanation:"Total distance=2d. Time=(d/60)+(d/40)=5d/120=d/24. Speed=2d÷(d/24)=48 km/h",theory:"Average speed is NOT the arithmetic mean of two speeds unless the times are equal. When the distances are equal, use the harmonic mean: 2/(1/v₁+1/v₂). Most people guess 50 — the arithmetic mean — but that is wrong.",formula:"Harmonic mean speed = 2×v1×v2/(v1+v2)"},
+    {type:"Number Puzzle",question:"I am a two-digit number. I am a multiple of 7. The sum of my digits is 8.\nWhat number am I?",answer:"35",answer_format:"Type a plain number, e.g. 42",mono:false,hint:"List multiples of 7 between 10 and 99. Check which has digits summing to 8.",explanation:"Multiples of 7: 14(5), 21(3), 28(10), 35(8✓), 42(6), 49(13)... 35 is the only one where 3+5=8.",theory:"Constraint satisfaction: list candidates from one condition, then filter with the second. This is the basis of logic puzzles, Sudoku, and database queries.",formula:"Enumerate → filter by additional constraints"},
+    {type:"Consecutive Numbers",question:"Find two consecutive even numbers whose product is 168.",answer:"12 and 14",answer_format:"Type as 'a and b', e.g. 10 and 12",mono:false,hint:"Let them be n and n+2. Then n(n+2)=168. Estimate: √168≈13.",explanation:"n²+2n=168 → n²+2n−168=0 → (n−12)(n+14)=0 → n=12. Numbers: 12 and 14. Check: 12×14=168 ✓",theory:"Translating a word problem into an equation is the core algebraic skill. Estimating by square root quickly narrows the search before formal solving.",formula:"Consecutive even: n and n+2; product = n(n+2)"},
+    {type:"Percentage — Reasoning",question:"A price rises by 25%, then falls by 20%.\nIs the final price higher, lower, or equal to the original? By what percentage?",answer:"0",answer_format:"Type 0 if equal, or the % change as a number, e.g. 5",mono:false,hint:"Multiply: 1.25 × 0.80 = ?",explanation:"1.25×0.80=1.00. The price returns exactly to its original value. Net change = 0%.",theory:"A 25% increase followed by a 20% decrease cancel exactly because 1.25×0.80=1.0. This is why 'percentage of what' always matters — the 20% is of the higher price.",formula:"Net multiplier = (1+r₁) × (1+r₂)"},
+    {type:"Modular Arithmetic",question:"A number leaves remainder 3 when divided by 7,\nand remainder 2 when divided by 5.\nWhat is the smallest positive integer satisfying both conditions?",answer:"17",answer_format:"Type a plain number, e.g. 20",mono:true,hint:"List numbers leaving remainder 3 mod 7: {3, 10, 17, 24, ...}. Which also leaves remainder 2 when divided by 5?",explanation:"Numbers ≡ 3 mod 7: 3,10,17,24,... Check mod 5: 3÷5 rem 3, 10÷5 rem 0, 17÷5 rem 2 ✓. Answer: 17.",theory:"Solving systems of congruences is handled by the Chinese Remainder Theorem. For small numbers, systematic enumeration works. This underpins cryptography and computer hashing.",formula:"List candidates from first condition; check second condition"},
+    {type:"Geometric Sequence",question:"Find the next term:\n2, 6, 18, 54, __",answer:"162",answer_format:"Type a plain number, e.g. 100",mono:true,hint:"Each term is multiplied by the same constant. Find the ratio.",explanation:"Common ratio = 3; 54×3 = 162",theory:"In a geometric sequence, each term is multiplied by a fixed ratio, unlike arithmetic sequences where a fixed amount is added.",formula:"nth term = a × r^(n-1)"},
+    {type:"Geometry — Circle",question:"A circle has radius 7 cm.\nWhat is its circumference in terms of pi?",answer:"14pi",answer_format:"Use the word 'pi', e.g. 10pi",mono:false,hint:"Circumference = 2 × pi × r",explanation:"2×pi×7 = 14pi cm",theory:"The circumference is the perimeter of a circle. Pi is defined as the ratio of circumference to diameter — a constant for all circles.",formula:"C = 2 × pi × r"},
+    {type:"Word Problem — Logical Setup",question:"Double a number, subtract 5, and the result is 19.\nWhat is the number?",answer:"12",answer_format:"Type a plain number, e.g. 7",mono:false,hint:"Write as 2x − 5 = 19",explanation:"2x=24, x=12",theory:"Translate the words into an equation step by step. 'Double a number' → 2x. 'Subtract 5' → 2x−5. 'Equals 19' → =19.",formula:"Define x → write equation → solve"},
+    {type:"HCF & LCM",question:"Find the HCF of 48 and 36,\nthen find the LCM of 6 and 8.",answer:"12 and 24",answer_format:"Type as 'a and b', e.g. 6 and 18",mono:true,hint:"HCF: list common factors. LCM: 6=2×3, 8=2³",explanation:"Factors of 48 and 36 share 12 as largest. LCM(6,8)=2³×3=24.",theory:"HCF finds the largest shared factor; LCM finds the smallest shared multiple. Together they underpin fraction simplification and common denominators.",formula:"HCF×LCM = product of the two numbers"},
+    {type:"Fractions",question:"Calculate: (3/4) × (8/9)",answer:"2/3",answer_format:"Type as a fraction, e.g. 1/2",mono:true,hint:"Multiply numerators and denominators, then simplify",explanation:"24/36 = 2/3 (dividing both by 12)",theory:"Multiplying fractions: multiply across, then simplify by cancelling common factors. Cancelling before multiplying is often faster.",formula:"(a/b) × (c/d) = ac/bd"},
+    {type:"Linear Equations",question:"Solve for x:\n3(2x − 1) = 4x + 7",answer:"x=5",answer_format:"Type as x=number, e.g. x=3",mono:true,hint:"Expand the bracket first, then collect like terms",explanation:"6x−3=4x+7 → 2x=10 → x=5",theory:"Always expand brackets before collecting terms. This avoids errors from trying to move an undistributed bracket.",formula:"Expand → collect x terms → collect constants → divide"},
+    {type:"Percentages",question:"18 out of 75 students passed an exam.\nWhat percentage passed?",answer:"24",answer_format:"Type a plain number, e.g. 30",mono:false,hint:"(18 ÷ 75) × 100",explanation:"18÷75=0.24; ×100=24%",theory:"To express a part as a percentage of a whole, divide part by whole and multiply by 100.",formula:"Percentage = (part / whole) × 100"},
+    {type:"Mental Arithmetic — Reasoning",question:"Calculate 99 × 37 mentally.\nDo not multiply directly — use an algebraic trick.",answer:"3663",answer_format:"Type a plain number, e.g. 4000",mono:false,hint:"Think of 99 as (100 − 1)",explanation:"100×37 − 1×37 = 3700 − 37 = 3663",theory:"Rewriting a hard multiplication as a near-round-number calculation is the core of mental arithmetic. This uses the distributive law: (a+b)c = ac+bc.",formula:"99×n = 100×n − n"},
+    {type:"Algebra — Substitution",question:"If a = 3 and b = −2, evaluate:\n4a² − 3b + 7",answer:"49",answer_format:"Type a plain number, e.g. 30",mono:true,hint:"Compute a² first; take care with the negative value of b",explanation:"4(9)−3(−2)+7 = 36+6+7 = 49",theory:"Substitution: replace variables with given values, using brackets around negatives to avoid sign errors.",formula:"Evaluate each term separately, then sum"},
+    {type:"Number Sequence — Squares",question:"What is the next term in the sequence?\n1, 4, 9, 16, 25, __",answer:"36",answer_format:"Type a plain number, e.g. 30",mono:true,hint:"These are perfect squares: 1², 2², 3², ...",explanation:"The next term is 6² = 36",theory:"Recognising the sequence of perfect squares is fundamental. They appear constantly in geometry (areas), algebra (quadratics), and number theory.",formula:"nth term = n²"},
+    {type:"Ratio & Proportion",question:"Mix concrete in ratio 1:2:3 (cement:sand:gravel).\nIf you use 4 kg of cement, how much gravel is needed?",answer:"12",answer_format:"Type a plain number, e.g. 8",mono:false,hint:"Gravel is 3 parts; cement is 1 part. Find the multiplier.",explanation:"1 part = 4 kg; gravel = 3 parts = 12 kg",theory:"In a ratio, all parts scale by the same multiplier. Identify the multiplier from the known quantity.",formula:"Multiplier = known quantity / ratio part"},
+  ],
+  medium:[
+    {type:"Pythagoras",question:"A right triangle has legs of 5 cm and 12 cm.\nFind the hypotenuse.",answer:"13",answer_format:"Type a plain number, e.g. 10",mono:false,hint:"c² = 5² + 12²",explanation:"c²=25+144=169, c=13 cm",theory:"Pythagoras underpins all geometry, trigonometry, and engineering. It is one of the most used mathematical results in practice.",formula:"a^2 + b^2 = c^2"},
+    {type:"Pythagoras — Reverse",question:"A right triangle has hypotenuse 17 cm and one leg 8 cm.\nFind the other leg.",answer:"15",answer_format:"Type a plain number, e.g. 12",mono:false,hint:"adj² = 17² − 8²",explanation:"289−64=225; √225=15 cm",theory:"Pythagoras rearranged: the missing leg = sqrt(hypotenuse² − known leg²).",formula:"a^2 = c^2 - b^2"},
+    {type:"Index Laws",question:"Simplify: (2^3 × 2^5) ÷ 2^4",answer:"16",answer_format:"Type a plain number, e.g. 8",mono:true,hint:"Add exponents when multiplying, subtract when dividing",explanation:"2^8 ÷ 2^4 = 2^4 = 16",theory:"Index laws: multiply → add exponents; divide → subtract exponents. These rules follow directly from writing out the repeated multiplication.",formula:"a^m × a^n = a^(m+n) ; a^m ÷ a^n = a^(m-n)"},
+    {type:"Arithmetic Sequence — Sum",question:"Find the sum of the first 10 terms of:\n2, 5, 8, 11, ...",answer:"155",answer_format:"Type a plain number, e.g. 100",mono:true,hint:"Sn = n/2 × (2a + (n−1)d)",explanation:"S10=5×(4+27)=5×31=155. Verify: 2+5+8+11+14+17+20+23+26+29=155 ✓",theory:"The sum formula skips directly to the result rather than adding term by term — a key insight of Gauss.",formula:"Sn = n/2 × (2a + (n-1)d)"},
+    {type:"Compound Interest",question:"$2,000 is invested at 5% compound interest per year.\nWhat is the value after 3 years? (round to nearest dollar)",answer:"2315",answer_format:"Type a plain number, e.g. 1500",mono:false,hint:"A = 2000 × (1.05)^3",explanation:"2000×1.157625=$2315.25≈$2315",theory:"Compound interest is exponential growth. This is why early investing compounds massively over time — a core insight of financial mathematics.",formula:"A = P(1 + r)^n"},
+    {type:"Probability",question:"Two fair dice are rolled.\nWhat is the probability the sum equals 8?",answer:"5/36",answer_format:"Type as a fraction, e.g. 1/6",mono:false,hint:"Count all pairs (a,b) where a+b=8",explanation:"Pairs: (2,6),(3,5),(4,4),(5,3),(6,2) → 5 outcomes; P=5/36",theory:"With two dice, list all 36 equally likely outcomes systematically and count the favourable ones.",formula:"P = favourable outcomes / 36"},
+    {type:"Percentage Change",question:"A price increases by 20%, then decreases by 10%.\nWhat is the overall percentage change?",answer:"8",answer_format:"Type a plain number (positive = increase), e.g. 5",mono:false,hint:"Multiply the two multipliers: 1.20 × 0.90",explanation:"1.20×0.90=1.08, so the price is 8% higher overall",theory:"Successive percentage changes multiply — not add. A 10% rise then 10% fall does not return to the original price.",formula:"Net multiplier = (1 + r1) × (1 + r2)"},
+    {type:"Speed, Distance, Time",question:"A train must cover 240 km at 80 km/h.\nHow long does the journey take in hours?",answer:"3",answer_format:"Type a plain number, e.g. 4",mono:false,hint:"Time = Distance ÷ Speed",explanation:"240÷80=3 hours",theory:"Speed, distance and time form a triangle of relationships. Any one can be found from the other two.",formula:"Time = Distance / Speed"},
+    {type:"Optimisation — Reasoning",question:"A farmer has 40 metres of fence and wants to enclose a rectangular plot against a straight wall (the wall forms one side — no fence needed there).\nWhat dimensions maximise the area, and what is that maximum area?",answer:"200",answer_format:"Type the maximum area as a plain number, e.g. 150",mono:false,hint:"Let width (perpendicular to wall) = w. Then length = 40−2w. Area = w(40−2w).",explanation:"Area=40w−2w². Maximised when w=10 (vertex at w=−40/(2×−2)=10), length=20. Max area=200 m².",theory:"This is an optimisation problem: finding the maximum of a quadratic function. The vertex formula w=−b/2a locates the maximum without calculus. Optimisation is the central problem of engineering and economics.",formula:"Vertex of ax²+bx+c at x=−b/2a"},
+    {type:"Proof by Pattern",question:"Test whether n² + n + 41 is prime for n = 1, 2, 3.\nThen identify the value of n for which this formula first fails.",answer:"40",answer_format:"Type the value of n that breaks the pattern, e.g. 10",mono:true,hint:"The formula fails when n equals a value that makes the expression obviously composite.",explanation:"n=1:43✓, n=2:47✓, n=3:53✓... n=40: 40²+40+41=1681=41². Composite!",theory:"Euler discovered this formula generates primes for n=0 to 39 — 40 consecutive primes. But it fails at n=40. Lesson: no finite number of confirming cases proves a universal claim. One counterexample is enough to refute it.",formula:"Test systematically; suspect failure near special values"},
+    {type:"Geometric Reasoning",question:"Without the formula, explain why the area of a triangle is (1/2)×base×height.\nThen use this reasoning to find the area of a triangle with base 22 cm and height 9 cm.",answer:"99",answer_format:"Type a plain number, e.g. 80",mono:false,hint:"Enclose the triangle in a rectangle of the same base and height. What fraction of the rectangle does it occupy?",explanation:"Any triangle fits inside a rectangle of same base and height, always occupying exactly half. Area=(1/2)×22×9=99 cm².",theory:"Understanding WHY a formula works is more valuable than memorising it. Geometric proofs translate visual intuition into rigorous argument — this is mathematical thinking.",formula:"Area = (1/2) × base × height (derived from rectangle)"},
+    {type:"Algebraic Reasoning",question:"Without the quadratic formula, find two numbers whose:\n• product is 36\n• sum is 13",answer:"4 and 9",answer_format:"Type as 'a and b', e.g. 3 and 12",mono:false,hint:"List factor pairs of 36. Check which pair adds to 13.",explanation:"Factor pairs of 36: (1,36),(2,18),(3,12),(4,9). Sum 4+9=13 ✓.",theory:"Organised reasoning often replaces formula application. Listing factor pairs and testing sums is the mental equivalent of factorising x²−13x+36=0. The reasoning IS the mathematics.",formula:"Find p,q: pq=36 and p+q=13"},
+    {type:"Number Theory — Reasoning",question:"Show that the sum of any two consecutive odd numbers is always divisible by 4.\nVerify with two examples, then state the general proof.",answer:"4",answer_format:"Type the number that always divides the sum, e.g. 2",mono:true,hint:"Let the odd numbers be 2k−1 and 2k+1 for any integer k.",explanation:"(2k−1)+(2k+1)=4k — always divisible by 4. Examples: 5+7=12=4×3; 11+13=24=4×6 ✓.",theory:"General proofs use variables to represent any case simultaneously. This is the power of algebra: one proof covers infinitely many instances.",formula:"General consecutive odd numbers: 2k−1 and 2k+1"},
+    {type:"Probability — Reasoning",question:"Three coins are flipped. What is the probability of getting AT LEAST one head?\nSolve using the complement method.",answer:"7/8",answer_format:"Type as a fraction, e.g. 3/4",mono:false,hint:"P(at least one head) = 1 − P(no heads at all)",explanation:"P(no heads)=(1/2)³=1/8. P(at least one head)=1−1/8=7/8.",theory:"The complement method is the most powerful probability tool: when 'at least one' appears, P(none) is far easier to compute. This is strategic reasoning — choosing the easier path.",formula:"P(at least one) = 1 - P(none)"},
+    {type:"Geometry — Circle",question:"A circle has radius 6 cm.\nWhat is its area in terms of pi?",answer:"36pi",answer_format:"Use the word 'pi', e.g. 25pi",mono:false,hint:"A = pi × r²",explanation:"A = pi × 36 = 36pi cm²",theory:"The area of a circle scales with the square of the radius. Pi connects linear and area dimensions — it appears whenever circles or circular motion are involved.",formula:"A = pi × r^2"},
+    {type:"Geometric Series — Reasoning",question:"A ball is dropped from 8 metres. Each bounce reaches 3/4 of the previous height.\nWhat is the total distance the ball travels? (use the infinite series formula)",answer:"56",answer_format:"Type a plain number, e.g. 40",mono:false,hint:"First drop=8. Then up+down series: 2×(8×3/4 + 8×(3/4)² + ...)",explanation:"First drop=8. Bounces up+down: 2×8×(3/4)/(1−3/4)=2×6×4=48. Total=8+48=56 m.",theory:"An infinite geometric series with |r|<1 converges to a/(1−r). This models physical decay and is the basis of financial present value calculations.",formula:"Sum = a / (1-r), |r|<1"},
+    {type:"Cylinder Volume",question:"A cylinder has radius 5 cm and height 6 cm.\nWhat is its volume in terms of pi?",answer:"150pi",answer_format:"Use the word 'pi', e.g. 50pi",mono:true,hint:"V = pi × r² × h",explanation:"pi×25×6 = 150pi cm³",theory:"A cylinder's volume is its circular cross-section area multiplied by height — extending the 2D area formula into 3D.",formula:"V = pi × r^2 × h"},
+    {type:"Harmonic Mean — Reasoning",question:"You drive 60 km/h going and 40 km/h returning, over the same distance each way.\nWhat is your average speed for the whole round trip?",answer:"48",answer_format:"Type a plain number, e.g. 50",mono:false,hint:"Average speed = total distance ÷ total time. Let distance = d each way.",explanation:"Total distance=2d. Time=(d/60)+(d/40)=5d/120=d/24. Speed=2d÷(d/24)=48 km/h",theory:"Average speed is NOT the arithmetic mean of two speeds unless the times are equal. When distances are equal, the harmonic mean applies. Most people guess 50 — wrong.",formula:"Harmonic mean speed = 2×v1×v2/(v1+v2)"},
+    {type:"Trapezoid — Reasoning",question:"A trapezoid has parallel sides of 8 cm and 12 cm and height 6 cm.\nWithout the formula, explain why the area equals the average of the two sides times the height. Then calculate it.",answer:"60",answer_format:"Type a plain number, e.g. 45",mono:true,hint:"A trapezoid is equivalent to a rectangle with width equal to the average of the two parallel sides.",explanation:"Average width=(8+12)/2=10. Area=10×6=60 cm².",theory:"The 'average width times height' interpretation makes the formula obvious rather than arbitrary. Geometric insight converts memorisation into understanding.",formula:"A = (a + b) / 2 × h"},
+    {type:"Finding the Term Number",question:"The nth term of a sequence is 3n + 1.\nWhich term in the sequence equals 100?",answer:"33",answer_format:"Type a plain number, e.g. 20",mono:true,hint:"Set 3n + 1 = 100 and solve for n",explanation:"3n=99, n=33. Check: 3(33)+1=100 ✓",theory:"Setting an nth term formula equal to a target value and solving for n is the inverse problem — working backwards from output to input.",formula:"Set formula = target, solve for n"},
+    {type:"Geometry — Volume",question:"A cone has radius 3 cm and height 7 cm.\nWhat is its volume in terms of pi?",answer:"21pi",answer_format:"Use the word 'pi', e.g. 10pi",mono:true,hint:"V = (1/3) × pi × r² × h",explanation:"(1/3)×pi×9×7=21pi cm³",theory:"A cone's volume is one-third of a cylinder with the same base and height. This factor of 1/3 appears in all pyramid-like shapes.",formula:"V = (1/3) × pi × r^2 × h"},
+    {type:"Geometry — Volume",question:"A sphere has radius 3 cm.\nWhat is its volume in terms of pi?",answer:"36pi",answer_format:"Use the word 'pi', e.g. 20pi",mono:true,hint:"V = (4/3) × pi × r³",explanation:"(4/3)×pi×27=36pi cm³",theory:"The sphere volume formula requires the cube of the radius — volume scales with the third power of linear dimensions.",formula:"V = (4/3) × pi × r^3"},
+    {type:"Indices",question:"Evaluate: 3^0 + 4^2 − 2^3",answer:"9",answer_format:"Type a plain number, e.g. 5",mono:true,hint:"Any number to the power 0 equals 1",explanation:"1+16−8=9",theory:"Any non-zero number raised to the power zero equals 1 — this follows from the division law: a^n ÷ a^n = a^0 = 1.",formula:"a^0 = 1"},
+    {type:"Number Sequence",question:"Find the 10th term of the sequence:\n3, 7, 11, 15, ...",answer:"39",answer_format:"Type a plain number, e.g. 25",mono:true,hint:"a=3, d=4; use nth term = a + (n−1)d",explanation:"3 + 9×4 = 39",theory:"The nth term formula allows you to jump directly to any term without listing all the preceding ones.",formula:"nth term = a + (n-1)d"},
+    {type:"Speed, Distance, Time",question:"A car travels 180 km in 2.5 hours.\nWhat is its average speed in km/h?",answer:"72",answer_format:"Type a plain number, e.g. 60",mono:false,hint:"Speed = Distance ÷ Time",explanation:"180 ÷ 2.5 = 72 km/h",theory:"Speed, distance, and time form a triangle of relationships — knowing any two gives the third.",formula:"Speed = Distance / Time"},
+    {type:"Probability",question:"A bag has 4 red, 3 blue, and 5 green balls.\nWhat is the probability of picking a blue ball?",answer:"1/4",answer_format:"Type as a fraction, e.g. 2/5",mono:false,hint:"Total balls = 4+3+5 = 12",explanation:"P(blue) = 3/12 = 1/4",theory:"Classical probability: count favourable outcomes over total equally likely outcomes.",formula:"P(event) = favourable / total"},
+    {type:"Simple Interest",question:"$1,000 is deposited at 6% simple interest per year.\nWhat is the total after 5 years?",answer:"1300",answer_format:"Type a plain number, e.g. 1200",mono:false,hint:"Interest = P × r × t",explanation:"I = 1000×0.06×5 = $300; Total = $1,300",theory:"Simple interest accrues only on the original principal, unlike compound interest. Useful for short-term loans and savings bonds.",formula:"I = P × r × t"},
+    {type:"Geometry — Surface Area",question:"A sphere has radius 4 cm.\nWhat is its surface area in terms of pi?",answer:"64pi",answer_format:"Use the word 'pi', e.g. 50pi",mono:false,hint:"Surface area = 4 × pi × r²",explanation:"4×pi×16 = 64pi cm²",theory:"Surface area of a sphere scales with the square of the radius — twice the radius gives four times the surface area.",formula:"SA = 4 × pi × r^2"},
+    {type:"Indices — Negative",question:"Evaluate: 2^(−3)\nExpress as a fraction.",answer:"1/8",answer_format:"Type as a fraction, e.g. 1/4",mono:true,hint:"A negative exponent means 1 divided by the positive power",explanation:"2^-3 = 1/(2³) = 1/8",theory:"Negative exponents represent reciprocals: a^(−n) = 1/a^n. This follows from the division law: a^m ÷ a^n = a^(m−n).",formula:"a^(-n) = 1/a^n"},
+    {type:"Fractions to Decimals",question:"Convert 7/8 to a decimal.\nDo it by long division, not a calculator.",answer:"0.875",answer_format:"Type a decimal, e.g. 0.5",mono:true,hint:"7 ÷ 8: 7.000 ÷ 8 step by step",explanation:"7÷8: 70÷8=8 rem 6; 60÷8=7 rem 4; 40÷8=5. Answer: 0.875",theory:"Fractions and decimals are two representations of the same ratio. Converting between them via long division builds numerical fluency.",formula:"numerator ÷ denominator"},
+  ],
+  hard:[
+    {type:"Quadratic Equations",question:"Solve: x^2 + 7x + 12 = 0",answer:"x=-3 or x=-4",answer_format:"Type as x=a or x=b, e.g. x=1 or x=5",mono:true,hint:"Find two numbers that multiply to 12 and add to 7",explanation:"(x+3)(x+4)=0 → x=−3 or x=−4",theory:"Factor into (x+p)(x+q) where p+q=b and p×q=c.",formula:"x^2+bx+c=0 → (x+p)(x+q)=0"},
+    {type:"Simultaneous Equations",question:"Solve the system:\n2x + y = 7\n5x − 2y = 4",answer:"x=2 and y=3",answer_format:"Type as 'x=a and y=b', e.g. x=1 and y=4",mono:true,hint:"Multiply the first equation by 2, then add both equations",explanation:"4x+2y=14; add to 5x−2y=4: 9x=18, x=2; y=3. Check: 4+3=7 ✓; 10−6=4 ✓",theory:"Elimination: scale one equation so a variable cancels. This generalises to matrix methods in linear algebra.",formula:"Scale → add/subtract → substitute"},
+    {type:"Statistics",question:"Dataset: 8, 3, 7, 12, 5, 9, 6, 14, 4, 2\nFind the mean and median.",answer:"mean=7 and median=6.5",answer_format:"Type as 'mean=a and median=b', e.g. mean=5 and median=4",mono:true,hint:"Sort first for median; mean = sum÷n",explanation:"Sum=70, mean=7. Sorted: 2,3,4,5,6,7,8,9,12,14; median=(6+7)/2=6.5",theory:"Mean is sensitive to outliers; median is robust. Choosing between them carries real consequences in income and health statistics.",formula:"Mean = sum/n ; Median = average of middle two (even n)"},
+    {type:"Logarithms",question:"Solve for x:\nlog2(x) + log2(x−2) = 3",answer:"x=4",answer_format:"Type as x=number, e.g. x=9",mono:true,hint:"Combine logs, then convert to exponential form",explanation:"log2(x(x-2))=3 → x(x-2)=8 → x²-2x-8=0 → x=4 (positive only)",theory:"Logarithm laws convert multiplication into addition. Always check for extraneous solutions after solving log equations.",formula:"log_a(mn) = log_a(m) + log_a(n)"},
+    {type:"Proof by Contradiction",question:"Assume √2 = p/q in lowest terms (p and q share no common factors). Square both sides. Show this leads to a contradiction — proving √2 must be irrational.",answer:"2",answer_format:"Type the number whose irrationality is proved, e.g. 3",mono:true,hint:"p²=2q² means p² is even, so p is even. Write p=2k and substitute.",explanation:"p²=2q² → p even → p=2k → 4k²=2q² → q²=2k² → q even. Both even contradicts lowest terms. So √2 is irrational.",theory:"Proof by contradiction assumes the opposite and shows it leads to an impossibility. This 2,500-year-old technique (Euclid) is as fundamental as experiment is to science.",formula:"Assume opposite → derive contradiction → conclude original claim"},
+    {type:"Inequality Reasoning",question:"For what values of x is x² − 5x + 6 > 0?\nSolve by reasoning about the roots and parabola shape — not by testing values.",answer:"x<2 or x>3",answer_format:"Type as 'x<a or x>b', e.g. x<1 or x>4",mono:true,hint:"Factor first to find roots. A parabola opening upward is positive OUTSIDE its roots.",explanation:"x²−5x+6=(x−2)(x−3). Roots at x=2 and x=3. Positive coefficient → opens upward → positive for x<2 and x>3.",theory:"Reasoning about the sign of a quadratic from its roots and orientation eliminates exhaustive testing. This is mathematical thinking: structural understanding replaces computation.",formula:"Positive outside roots (upward parabola); negative between roots"},
+    {type:"Algebraic Identity — Reasoning",question:"Without expanding — reason geometrically — why (a+b)² = a² + 2ab + b².\nThen use the identity to calculate 103² mentally.",answer:"10609",answer_format:"Type a plain number, e.g. 10000",mono:true,hint:"Draw a square with side (a+b). Divide it into four regions.",explanation:"Square side (a+b) = a×a region + two a×b regions + b×b region = a²+2ab+b². For 103²: (100+3)²=10000+600+9=10609.",theory:"Algebraic identities have geometric proofs that make them obvious. This identity is the foundation of completing the square and the binomial theorem. Mental arithmetic uses it constantly.",formula:"(a+b)^2 = a^2 + 2ab + b^2"},
+    {type:"Optimisation — Quadratic",question:"A ball is thrown upward. Its height h(t) = 20t − 5t² metres after t seconds.\nWhat is the maximum height, and when does it occur?",answer:"20",answer_format:"Type the maximum height in metres, e.g. 15",mono:true,hint:"Maximum of a downward parabola at vertex: t = −b/(2a)",explanation:"a=−5, b=20. Vertex at t=−20/(2×−5)=2 seconds. h(2)=40−20=20 metres.",theory:"The vertex of a parabola gives the maximum (for a<0). This is optimisation before calculus — finding the extremum of a quadratic model, central to projectile motion and engineering.",formula:"Vertex at t = -b/(2a); then evaluate h(t)"},
+    {type:"Quadratic — Completing the Square",question:"Solve by completing the square:\nx^2 + 6x + 5 = 0",answer:"x=-1 or x=-5",answer_format:"Type as x=a or x=b, e.g. x=2 or x=-3",mono:true,hint:"Rewrite as (x+3)^2 − 9 + 5 = 0",explanation:"(x+3)^2=4 → x+3=±2 → x=−1 or x=−5. Check: 1−6+5=0 ✓; 25−30+5=0 ✓",theory:"Completing the square converts a quadratic into vertex form, revealing roots and the minimum/maximum point. It also derives the quadratic formula itself.",formula:"x^2+bx = (x+b/2)^2 − (b/2)^2"},
+    {type:"Statistics — Std Dev",question:"Dataset: 3, 7, 4, 8, 3\nFind the sample standard deviation. Round to 1 decimal.",answer:"2.3",answer_format:"Round to 1 decimal, e.g. 3.5",mono:true,hint:"Mean=5. Apply s = sqrt(sum(xi−mean)² / (n−1))",explanation:"Deviations: −2,2,−1,3,−2; squared: 4,4,1,9,4; sum=22; s=√(22/4)=√5.5≈2.3",theory:"Sample SD uses n−1 (Bessel's correction) for an unbiased estimate. It answers: how far are data points from the mean, on average?",formula:"s = sqrt(sum(xi-xbar)^2 / (n-1))"},
+    {type:"Quadratic — Discriminant Reasoning",question:"Without solving, determine how many real roots x² + 4x + 5 = 0 has.\nExplain your reasoning using the discriminant.",answer:"0",answer_format:"Type the number of real roots: 0, 1, or 2",mono:true,hint:"Calculate the discriminant b² − 4ac. Its sign tells you everything.",explanation:"Discriminant=16−20=−4 < 0. Negative → no real roots. The parabola never crosses the x-axis.",theory:"The discriminant b²−4ac is one of the most powerful single numbers in algebra: positive → 2 roots, zero → 1 repeated root, negative → no real roots. Knowing the answer before solving is mathematical maturity.",formula:"Discriminant = b^2 - 4ac ; sign determines number of real roots"},
+    {type:"Simultaneous Equations — Reasoning",question:"Solve by substitution:\n4x + 3y = 17\nx + y = 5",answer:"x=2 and y=3",answer_format:"Type as 'x=a and y=b', e.g. x=1 and y=6",mono:true,hint:"From the simpler equation: x = 5 − y. Substitute into the first.",explanation:"x=5−y → 4(5−y)+3y=17 → 20−y=17 → y=3; x=2. Check: 8+9=17 ✓; 2+3=5 ✓",theory:"Choose substitution when one equation is simple. The key reasoning skill is choosing which method fits the problem — more important than executing either method.",formula:"Express simpler variable → substitute → solve → back-substitute"},
+    {type:"Logarithms — Reasoning",question:"Evaluate: log₁₀(1000) + log₁₀(100)\nExplain what each logarithm means before computing.",answer:"5",answer_format:"Type a plain number, e.g. 3",mono:true,hint:"log₁₀(x) asks: what power of 10 gives x?",explanation:"log₁₀(1000)=3 (10³=1000); log₁₀(100)=2 (10²=100); sum=5.",theory:"A logarithm answers: what exponent do I need? Logarithmic scales (Richter, decibels, pH) compress enormous ranges into manageable numbers — essential in engineering and data science.",formula:"log_a(a^n) = n"},
+    {type:"Statistics — Population SD",question:"Dataset: 2, 4, 4, 4, 5, 5, 7, 9\nFind the population standard deviation.",answer:"2",answer_format:"Type a plain number, e.g. 3",mono:true,hint:"Mean=5. Use σ = sqrt(sum(xi−mean)²/N)",explanation:"Deviations: −3,−1,−1,−1,0,0,2,4; squared: 9,1,1,1,0,0,4,16; sum=32; σ=√(32/8)=√4=2",theory:"Population SD divides by N when you have all the data; sample SD uses N−1 for an unbiased estimate from a sample. Choosing correctly matters for validity.",formula:"σ = sqrt(sum(xi-μ)^2 / N)"},
+    {type:"Quadratic Word Problem — Setup",question:"A number squared minus twice that number equals 35.\nSet up the equation and solve for the positive solution.",answer:"x=7",answer_format:"Type as x=number, e.g. x=4",mono:false,hint:"Translate: 'a number squared' → x². 'Minus twice that number' → −2x.",explanation:"x²−2x−35=0 → (x−7)(x+5)=0 → x=7 (positive). Check: 49−14=35 ✓",theory:"The most important step in algebraic problem-solving is translation: converting English into a precise equation. Once the equation is written, solving is secondary.",formula:"Identify unknown → translate each phrase → solve"},
+    {type:"Rearranging Formulae",question:"The formula for velocity is: v = u + at\nMake 'a' the subject.",answer:"a=(v-u)/t",answer_format:"Type the rearranged formula, e.g. a=x/y",mono:true,hint:"Subtract u from both sides, then divide by t",explanation:"v−u=at → a=(v−u)/t",theory:"Rearranging formulae is identical to solving equations — apply inverse operations to isolate the target variable. Constant in physics and engineering.",formula:"Inverse operations: undo addition first, then multiplication"},
+    {type:"Quadratic — Completing the Square",question:"Solve by completing the square:\nx^2 − 4x − 12 = 0",answer:"x=6 or x=-2",answer_format:"Type as x=a or x=b, e.g. x=3 or x=-1",mono:true,hint:"Rewrite as (x−2)² − 4 − 12 = 0",explanation:"(x−2)²=16 → x−2=±4 → x=6 or x=−2. Check: 36−24−12=0 ✓; 4+8−12=0 ✓",theory:"Completing the square is the general method from which the quadratic formula is derived. Understanding it removes the 'magic' from the formula.",formula:"x^2+bx = (x+b/2)^2 − (b/2)^2"},
+    {type:"Statistics — Mean from Group",question:"The mean of 5 numbers is 12.\nFour of them are 10, 15, 9, 14.\nFind the fifth number.",answer:"12",answer_format:"Type a plain number, e.g. 8",mono:true,hint:"Total sum = mean × n = 60. Subtract the four known values.",explanation:"Sum=5×12=60; known sum=10+15+9+14=48; fifth=60−48=12",theory:"If the mean and all but one value are known, the missing value = total sum − sum of known values. Mean encodes the total, not just the average.",formula:"Missing = (mean × n) - sum of known values"},
+    {type:"Quadratic Equations",question:"Solve by factorising:\nx^2 − 3x − 10 = 0",answer:"x=5 or x=-2",answer_format:"Type as x=a or x=b, e.g. x=3 or x=-1",mono:true,hint:"Find two numbers that multiply to −10 and add to −3",explanation:"(x−5)(x+2)=0 → x=5 or x=−2. Check: 25−15−10=0 ✓; 4+6−10=0 ✓",theory:"Factorisation works when you can find integers whose product is c and sum is b. If no such integers exist, use the quadratic formula.",formula:"x^2+bx+c=(x+p)(x+q) where p+q=b, pq=c"},
+    {type:"Logarithms",question:"Solve for x:\nlog3(x + 1) = 2",answer:"x=8",answer_format:"Type as x=number, e.g. x=5",mono:true,hint:"Convert to exponential form: x+1 = 3^2",explanation:"3²=9; x+1=9; x=8. Check: log3(9)=2 ✓",theory:"Solving log equations: convert to exponential form using log_a(y)=b ↔ a^b=y. Always verify — log equations can produce extraneous solutions.",formula:"log_a(y) = b  means  a^b = y"},
+    {type:"Quadratic — Formula",question:"Solve using the quadratic formula:\n3x^2 − 8x + 4 = 0",answer:"x=2 or x=2/3",answer_format:"Type as x=a or x=b, e.g. x=3 or x=1/2",mono:true,hint:"a=3, b=−8, c=4; discriminant = b²−4ac",explanation:"Discriminant=64−48=16; x=(8±4)/6; x=2 or x=2/3. Check: 3(4)−16+4=0 ✓; 3(4/9)−16/3+4=0 ✓",theory:"The quadratic formula is universal — it works when factorisation fails. The discriminant tells you how many real solutions exist before you solve.",formula:"x = (-b ± sqrt(b^2-4ac)) / 2a"},
+    {type:"Exponential Equations",question:"Solve for x:\n2^x = 32",answer:"x=5",answer_format:"Type as x=number, e.g. x=3",mono:true,hint:"Express 32 as a power of 2",explanation:"32 = 2^5, so x = 5",theory:"Exponential equations are solved by writing both sides as powers of the same base, then equating the exponents. This is the precursor to using logarithms.",formula:"If a^x = a^n, then x = n"},
+    {type:"Quadratic — Completing the Square",question:"Solve by completing the square:\nx^2 + 8x + 7 = 0",answer:"x=-1 or x=-7",answer_format:"Type as x=a or x=b, e.g. x=2 or x=-3",mono:true,hint:"Rewrite as (x+4)^2 − 16 + 7 = 0",explanation:"(x+4)^2=9 → x+4=±3 → x=−1 or x=−7. Check: 1−8+7=0 ✓; 49−56+7=0 ✓",theory:"Completing the square converts any quadratic into vertex form. Mastering it means you can derive the quadratic formula yourself.",formula:"x^2+bx = (x+b/2)^2 − (b/2)^2"},
+    {type:"Simultaneous Equations",question:"Solve the system:\n2x + 3y = 13\n3x − y = 3",answer:"x=2 and y=3",answer_format:"Type as 'x=a and y=b', e.g. x=1 and y=4",mono:true,hint:"From eq2: y = 3x − 3. Substitute into eq1.",explanation:"y=3x−3; 2x+3(3x−3)=13 → 11x=22 → x=2; y=3. Check: 4+9=13 ✓; 6−3=3 ✓",theory:"Substitution: express one variable from the simpler equation. This is systematic and always works — no guessing required.",formula:"Express one variable → substitute → solve → back-substitute"},
+    {type:"Number Theory — Proof",question:"Is n² + n always even for any positive integer n?\nTest for n=3 and n=7, then prove it in general.",answer:"yes",answer_format:"Type yes or no",mono:true,hint:"Factor: n² + n = n(n+1). What can you say about consecutive integers?",explanation:"n(n+1) is always the product of two consecutive integers. One must be even → product always even. n=3: 12 ✓; n=7: 56 ✓",theory:"General proofs work by expressing the statement algebraically and using properties of integers. 'One of two consecutive integers is even' is a universal fact — no case-checking needed.",formula:"n^2 + n = n(n+1); one of n, n+1 is always even"},
+    {type:"Exponential Equations",question:"Solve for x:\n3^(2x) = 81",answer:"x=2",answer_format:"Type as x=number, e.g. x=3",mono:true,hint:"Express 81 as a power of 3, then equate exponents",explanation:"81=3^4; 3^(2x)=3^4 → 2x=4 → x=2. Check: 3^4=81 ✓",theory:"When both sides share the same base, equate the exponents. For different bases, take logarithms of both sides.",formula:"If a^f(x) = a^n, then f(x) = n"},
+    {type:"Quadratic — Discriminant",question:"Without solving, determine how many real roots\n2x^2 + 3x + 5 = 0 has.\nExplain your reasoning.",answer:"0",answer_format:"Type the number of real roots: 0, 1, or 2",mono:true,hint:"Compute the discriminant: b² − 4ac",explanation:"Discriminant = 9 − 40 = −31 < 0. Negative → no real roots. The parabola sits entirely above the x-axis.",theory:"The discriminant is one of the most powerful single numbers in algebra. Checking its sign before solving saves time and reveals the structure of the problem.",formula:"Discriminant = b^2 - 4ac: positive=2 roots, zero=1 root, negative=0 roots"},
+    {type:"Trigonometry",question:"In a right triangle, opposite = 8 cm, hypotenuse = 10 cm.\nFind sin, cos and tan of angle θ.",answer:"sin=4/5 and cos=3/5 and tan=4/3",answer_format:"Type as 'sin=a/b and cos=c/d and tan=e/f', e.g. sin=1/2 and cos=1/2 and tan=1",mono:true,hint:"Find adjacent via Pythagoras first: adj² = 10² − 8²",explanation:"adj=6; sin=8/10=4/5; cos=6/10=3/5; tan=8/6=4/3",theory:"SOH-CAH-TOA: Sin=O/H, Cos=A/H, Tan=O/A. Always find the missing side first using Pythagoras.",formula:"sin=O/H, cos=A/H, tan=O/A ; a^2+b^2=c^2"},
+    {type:"Trigonometry — Exact Values",question:"Evaluate exactly:\nsin(30) × cos(60) + tan(45)",answer:"5/4",answer_format:"Type as a fraction, e.g. 3/2",mono:true,hint:"sin30=1/2, cos60=1/2, tan45=1",explanation:"(1/2)(1/2)+1 = 1/4+1 = 5/4",theory:"Exact values at standard angles come from special triangles (30-60-90 and 45-45-90). Knowing them eliminates a calculator for the most common trig calculations.",formula:"sin30=1/2, cos60=1/2, tan45=1"},
+    {type:"Rearranging Formulae",question:"The formula v² = u² + 2as.\nMake 's' the subject.",answer:"s=(v^2-u^2)/2a",answer_format:"Type the rearranged formula, e.g. s=x/y",mono:true,hint:"Subtract u² from both sides, then divide by 2a",explanation:"v²−u²=2as → s=(v²−u²)/2a",theory:"Rearranging physics formulas is one of the most frequent uses of algebra in engineering. The skill is: isolate the target variable using inverse operations, one step at a time.",formula:"Subtract → divide → simplify"},
+    {type:"Linear Algebra — Determinant",question:"Find the determinant of the matrix:\n| 4  3 |\n| 2  5 |",answer:"14",answer_format:"Type a plain number, e.g. 10",mono:true,hint:"For a 2×2 matrix [[a,b],[c,d]], det = ad − bc",explanation:"det = (4×5) − (3×2) = 20 − 6 = 14",theory:"The determinant of a 2×2 matrix measures how much the matrix scales area — a determinant of 0 means the matrix collapses space onto a line (no inverse exists).",formula:"det([[a,b],[c,d]]) = ad − bc"},
+    {type:"Linear Algebra — Vectors",question:"Given vectors a = (3, 4) and b = (−1, 2),\nfind the dot product a·b.",answer:"5",answer_format:"Type a plain number, e.g. 10",mono:true,hint:"Dot product = sum of the products of matching components",explanation:"(3×−1) + (4×2) = −3 + 8 = 5",theory:"The dot product measures how much two vectors point in the same direction — zero means they are perpendicular. It underlies projections, work in physics, and cosine similarity in machine learning.",formula:"a·b = a1×b1 + a2×b2"},
+    {type:"Linear Algebra — Matrix Multiplication",question:"Multiply the matrices:\n| 1  2 |   | 5 |\n| 3  4 | × | 6 |",answer:"17 and 39",answer_format:"Type as 'a and b' for the resulting column, e.g. 10 and 20",mono:true,hint:"Row 1 · column, then Row 2 · column",explanation:"Row1: 1×5+2×6=17. Row2: 3×5+4×6=39. Result column: (17, 39)",theory:"Matrix-by-vector multiplication is a linear transformation applied to a vector — the foundation of computer graphics, systems of equations, and neural network layers.",formula:"Row · column: sum of pairwise products"},
+    {type:"Linear Algebra — Systems as Matrices",question:"The system 2x + y = 11 and x − y = 1 can be written as a matrix equation.\nSolve for x and y.",answer:"x=4 and y=3",answer_format:"Type as 'x=a and y=b', e.g. x=1 and y=2",mono:true,hint:"Add the two equations to eliminate y",explanation:"Adding: 3x=12 → x=4; y=11−2(4)=3",theory:"Every system of linear equations is a matrix equation Ax=b. Solving by elimination here is the same operation as row-reducing the matrix — the technique scales to any number of variables.",formula:"Ax = b; solve by elimination or row reduction"},
+  ],
+};
+
+/* ── Deterministic rotation — no localStorage needed ──
+   A fixed shuffle (seed 0xC0FFEE) is computed once per page load.
+   Session N picks its questions at a fixed position in that shuffle,
+   so sessions never overlap until the entire pool cycles through.       */
+
+let _ROT = null;
+
+function fixedRng() {
+  let s = 0xC0FFEE;
+  for (let i=0;i<30;i++){s^=s<<13;s^=s>>>17;s^=s<<5;}
+  return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};
+}
+
+function getRotation() {
+  if (_ROT) return _ROT;
+  const rng = fixedRng();
+  _ROT = {};
+  for (const name of ['warmup','easy','medium','hard']) {
+    _ROT[name] = seededShuffle(QPOOL[name].map((_,i)=>i), rng);
+  }
+  const philCategories = ['theoretical','applied'];
+  _ROT.phil = {};
+  for (const c of philCategories) {
+    _ROT.phil[c] = seededShuffle(
+      PHIL_POOL.map((_,i)=>i).filter(i=>PHIL_POOL[i].category===c), rng
+    );
+  }
+  return _ROT;
+}
+
+function pickFromRotation(bandName, count) {
+  const rot        = getRotation()[bandName];
+  const L          = rot.length;
+  const n          = S.sessionNum - 1;            // 0-indexed session
+  const numChunks  = Math.floor(L / count);       // complete non-overlapping chunks
+  const chunkIdx   = n % numChunks;               // which chunk this session uses
+  const start      = chunkIdx * count;
+  return Array.from({length: count}, (_, k) =>
+    QPOOL[bandName][rot[start + k]]
+  );
+}
+
+function getDailyMath() {
+  const base = [
+    ...pickFromRotation('warmup', 1),
+    ...pickFromRotation('easy',   2),
+    ...pickFromRotation('medium', 2),
+    ...pickFromRotation('hard',   2),
+  ];
+  // Spaced repetition: resurface the oldest missed question (if any)
+  // as an extra, clearly-labeled Review question. Answered correctly,
+  // it leaves the queue for good.
+  const mistakes = loadMistakes();
+  if (mistakes.length) {
+    const fresh = new Set(base.map(q => q.question));
+    const oldest = mistakes.find(q => !fresh.has(q.question));
+    if (oldest) base.push({ ...oldest, isReview: true });
+  }
+  return base;
+}
+
+function getDailyPhil() {
+  const rot   = getRotation().phil;
+  const n     = S.sessionNum - 1;
+  const categories = ['theoretical','applied'];
+  return categories.map(c => PHIL_POOL[rot[c][n % rot[c].length]]);
+}
+
+async function loadMath() {
+  S.mathEx = getDailyMath();
+  S.mathLoaded = true;
+  if (S.tab==='math') render();
+}
+
+async function loadPhil() {
+  S.philEx = getDailyPhil();
+  S.philLoaded = true;
+  if (S.tab==='phil') render();
+}
+
+const PHIL_POOL = [
+
+  /* ── Socratic Questions ── */
+  {type:"Socratic Question",category:"theoretical",
+   question:"Plato argued all knowledge is recollection — we are born knowing, and learning is merely remembering. Aristotle disagreed: all knowledge begins with sensory experience. When you understand something deeply for the first time, which account feels more accurate — and why?",
+   prompt:"Think of a concept you grasped intuitively before being formally taught it. Does that support Plato's Anamnesis? Or is it explained by unnoticed prior experience? Push further: can there be knowledge without any experience at all — and what would that even look like?",
+   insight:"Plato's Anamnesis theory (Meno, Phaedo) held that the immortal soul knows all truths; learning triggers recollection. Aristotle's empiricism (Posterior Analytics) countered that all knowledge begins in sensation. This 2,400-year debate prefigures today's nature vs. nurture disputes in cognitive science and the AI debate over whether intelligence requires embodiment."},
+
+  {type:"Socratic Question",category:"theoretical",
+   question:"Hume argued we never actually observe causation — only the repeated sequence of events. We infer a cause but never see it. Kant responded that causality is a structure of the mind itself, not something found in the world. When you say 'the fire caused the smoke,' what are you actually claiming?",
+   prompt:"Try to observe causation directly right now. Can you? Or are you always one step removed, inferring rather than perceiving? What would Hume say about your certainty that the sun will rise tomorrow? What would Kant say? And who, if either, does modern physics support?",
+   insight:"Hume's problem of induction (Enquiry Concerning Human Understanding, 1748) challenged the foundations of science itself — we cannot logically justify expecting the future to resemble the past. Kant's response in the Critique of Pure Reason (1781) established causality as a category the mind imposes on experience. Einstein's relativity and quantum mechanics later showed causality has physical limits — an empirical twist neither philosopher anticipated."},
+
+  {type:"Socratic Question",category:"theoretical",
+   question:"Mill argued that a life of higher pleasures — knowledge, art, love — is objectively better than one of lower pleasures, and that maximising collective happiness is the goal of ethics. Nietzsche rejected this entirely: suffering, struggle, and self-overcoming are what make a life great. Which account better describes the kind of life you actually want?",
+   prompt:"Mill's vision protects you from harm and maximises wellbeing. Nietzsche's demands hardship as the price of greatness. Is the happiest life also the most meaningful one? Identify a moment in your life where meaning and comfort pulled in opposite directions — which did you choose, and do you stand by it?",
+   insight:"Mill's Utilitarianism (1863) and Nietzsche's Thus Spoke Zarathustra (1883) represent two of the most provocative accounts of the good life. Contemporary psychology research — Frankl's logotherapy and Seligman's positive psychology — distinguishes between hedonic happiness (pleasure) and eudaimonic wellbeing (meaning), finding they are distinct and sometimes in tension. Nietzsche's intuition turns out to have empirical weight."},
+
+  {type:"Socratic Question",category:"applied",
+   question:"Shoshana Zuboff argues that tech platforms harvest our attention and subtly modify our behaviour without genuine consent — a new kind of power over human autonomy she calls 'surveillance capitalism.' Others argue people freely choose to engage. When your phone captures your attention, are you exercising freedom or being acted upon?",
+   prompt:"Apply Kant's categorical imperative: could you universalise the tech company's behavioural design principles as a moral law that everyone follows? Now apply Mill: does the system produce the greatest happiness for the greatest number? Where do the two frameworks agree and disagree — and what does that tell you about the limits of both?",
+   insight:"Zuboff's The Age of Surveillance Capitalism (2019), Tristan Harris's The Social Dilemma, and B.J. Fogg's persuasive technology design represent a live debate with enormous stakes. The philosophical core: if your preferences are partially manufactured by algorithms optimising for engagement, are those preferences still authentically yours? This connects directly to Frankfurt's concept of second-order desires and autonomy theory."},
+
+  {type:"Socratic Question",category:"theoretical",
+   question:"Neuroscientist Benjamin Libet showed that the brain begins initiating a voluntary movement up to 500ms before the person is consciously aware of deciding to move. Compatibilists say free will survives this finding. Hard determinists say it proves we are never truly free. Do you act — or are you acted upon?",
+   prompt:"If every decision is determined by prior brain states shaped by genetics and environment, what follows for moral responsibility? Should we praise or blame anyone for anything? Try to reconstruct the compatibilist response — the idea that 'free' means acting from your own desires, not from external compulsion — and evaluate whether it solves the problem or merely redefines it.",
+   insight:"Libet's experiment (1983) reignited an ancient debate with empirical fuel. Compatibilists (Hume, Dennett, Frankfurt) distinguish 'free' from 'undetermined' — freedom means acting from your own character, not from coercion. Hard determinists (d'Holbach, Pereboom) argue this redefines rather than solves the problem. The debate has direct consequences for criminal law, moral responsibility, and how we treat people who do harm."},
+
+  /* ── Thought Experiments ── */
+  {type:"Thought Experiment",category:"theoretical",
+   question:"Mary is a brilliant scientist who has lived her whole life in a black-and-white room. She knows every physical fact about colour and vision — wavelengths, neural processes, everything. One day she leaves the room and sees red for the first time. Does she learn anything new?",
+   prompt:"If she learns something new, there are facts about experience that physical descriptions cannot capture — a major challenge to materialism. If she learns nothing new, explain what she already knew that covered the full experience of red. Which position do you hold, and what does your answer imply about the relationship between mind and body?",
+   insight:"Frank Jackson's 'Epiphenomenal Qualia' (1982) — the Mary's Room argument — is one of the sharpest challenges to physicalism. Daniel Dennett argues Mary learns nothing genuinely new (all she gains is new abilities, not new knowledge). David Chalmers uses it to argue for the 'hard problem of consciousness.' The debate remains unresolved in both philosophy and neuroscience, and has direct implications for the question of whether AI can ever genuinely experience anything."},
+
+  {type:"Thought Experiment",category:"applied",
+   question:"Rawls asks you to design society from behind a 'veil of ignorance' — not knowing your wealth, talent, health, or social position. Nozick counters: if the process of acquiring wealth is fair, any resulting distribution is just, regardless of inequality. You must choose: which principle governs tax policy?",
+   prompt:"Behind the veil, Rawls predicts you would choose to maximise the wellbeing of the worst-off (the Maximin principle) as rational risk-aversion. Nozick argues any redistribution is a form of forced labour — taking from you what you earned. Apply both frameworks to a concrete policy: a 60% top marginal tax rate. Identify which framework produces the more defensible outcome and explain what you sacrifice by choosing it.",
+   insight:"Rawls' A Theory of Justice (1971) and Nozick's Anarchy, State, and Utopia (1974) are the two most influential works in 20th-century political philosophy. Their debate maps directly onto contemporary arguments about inequality, universal basic income, and the welfare state. Neither position is obviously correct: Rawls demands we take seriously the moral arbitrariness of natural talent; Nozick demands we take seriously the separateness of persons."},
+
+  {type:"Thought Experiment",category:"theoretical",
+   question:"Nick Bostrom argues: if civilisations can run realistic simulations of minds, and if they choose to run many, then simulated minds vastly outnumber real ones — so we are almost certainly in a simulation. Is this a valid argument? And if we are in a simulation, does anything change about how you should live?",
+   prompt:"Evaluate the three premises: (1) sufficiently advanced civilisations can simulate minds, (2) some choose to do so at scale, (3) therefore simulated minds outnumber real ones. Which premise is weakest and why? Then: if your experiences are real to you regardless of substrate, does the simulation hypothesis pose any genuine ethical or existential problem — or is it philosophically inert?",
+   insight:"Bostrom's 'Are You Living in a Computer Simulation?' (2003) is formally valid if the premises hold. Physicists like Sabine Hossenfelder dispute premise 1 (simulation may be thermodynamically impossible). David Chalmers argues in Reality+ (2022) that simulated experience is still genuine experience — so even if true, the hypothesis changes nothing of moral significance. The argument is most interesting for what it reveals about our assumptions regarding consciousness and substrate independence."},
+
+  {type:"Thought Experiment",category:"applied",
+   question:"A runaway trolley will kill five people. You can divert it to kill one. Most people say: divert it. Now: a surgeon can harvest one healthy patient's organs to save five dying patients. Most people say: don't. The arithmetic is identical — one death saves five. Why does the moral intuition reverse?",
+   prompt:"Judith Jarvis Thomson identified the distinction: redirecting an existing threat is different from using a person as a means. Is this distinction morally load-bearing — or are our intuitions simply inconsistent? A utilitarian says both cases are identical. A Kantian says the organ case violates the categorical imperative. Which framework gives a more satisfying account, and what does the difference in intuition reveal about the origins of our moral sense?",
+   insight:"The trolley problem (Philippa Foot, 1967; Judith Jarvis Thomson, 1985) exposed a deep tension between consequentialism and deontology. Joshua Greene's neuroscience research (2001) showed that the personal/impersonal distinction activates different brain regions — suggesting our moral intuitions are a patchwork of emotion-driven and reason-driven responses, not a unified system. This has direct implications for machine ethics: should self-driving cars be programmed with utilitarian or deontological rules?"},
+
+  {type:"Thought Experiment",category:"applied",
+   question:"CRISPR allows us to edit heritable genes in human embryos — eliminating diseases, but also potentially selecting for traits like height, intelligence, or temperament. The therapeutic case seems clearly justified. The enhancement case seems clearly troubling. But where exactly is the line — and who should draw it?",
+   prompt:"Michael Sandel (The Case Against Perfection, 2007) argues genetic enhancement reflects a 'drive to mastery' that undermines humility, solidarity, and the acceptance of giftedness. Julian Savulescu argues we have a moral obligation to give children the best possible start — including genetic advantages. Apply both arguments. Is there a principled distinction between treating a disease and enhancing a trait — or is it purely a social convention?",
+   insight:"The 2018 He Jiankui affair — the first gene-edited babies, born to be HIV-resistant — made this no longer hypothetical. The philosophical stakes involve: what counts as disease vs. variation, parental rights vs. the child's future autonomy, and whether genetic advantage in a competitive world constitutes an injustice to others. Habermas adds a further argument: that designed children cannot achieve the symmetric reciprocity needed for genuine human relationships."},
+
+  /* ── Logical Reasoning ── */
+  {type:"Logical Reasoning",category:"theoretical",
+   question:"One grain of sand is not a heap. Adding one grain to a non-heap cannot create a heap. Therefore, no collection of grains — however large — is ever a heap. The argument is logically valid. But the conclusion is absurd. What exactly goes wrong?",
+   prompt:"This is the Sorites Paradox (from the Greek 'soros' = heap). Identify which of the three premises fails and why. Three responses exist: (1) there IS a precise boundary but we cannot know it; (2) truth comes in degrees, not just true/false; (3) 'heap' is context-dependent and has no fixed meaning. Which response do you find most defensible? Then apply this structure to vague concepts you use daily: rich, tall, bald, young. What does this reveal about the limits of classical logic?",
+   insight:"The Sorites Paradox has fascinated logicians from Eubulides (4th century BC) to today. Epistemicism (Williamson) posits precise boundaries we cannot know. Fuzzy logic (Zadeh) handles gradations of truth. Contextualism holds that 'heap' shifts meaning with context. Each response has major consequences: law uses vague predicates constantly (cruel, reasonable, excessive). AI classification systems must handle the same problem at scale."},
+
+  {type:"Logical Reasoning",category:"applied",
+   question:"Hume observed that arguments in ethics illicitly move from 'is' to 'ought.' For example: 'Evolution produced selfishness in humans, so selfishness is natural, so we ought to be selfish.' Identify exactly where this argument fails — then find the same error in three contemporary claims you encounter regularly.",
+   prompt:"Apply the is-ought test to these: (1) 'Meat eating is natural, so it is morally permissible.' (2) 'Technology improves human capability, so we should always adopt new technology.' (3) 'Inequality exists in all known societies, so it is inevitable and acceptable.' For each, name the hidden value premise that is smuggled in. Then attempt to build a legitimate bridge from fact to value — what additional premise would be needed, and where does it come from?",
+   insight:"Hume's is-ought observation (Treatise of Human Nature, 1739) is one of the most important moves in moral philosophy — now called Hume's Guillotine. It underpins G.E. Moore's naturalistic fallacy critique (1903) and remains central to debates about natural law ethics and evolutionary ethics. Attempts to bridge the gap include Searle's institutional facts ('this paper is money' → institutional obligations) and Sen's capabilities approach. None fully resolves the problem."},
+
+  {type:"Logical Reasoning",category:"applied",
+   question:"Karl Popper argued in 1945 that a tolerant society that tolerates all positions, including intolerance, will eventually be destroyed by those intolerant positions. Therefore, to preserve tolerance, the tolerant society must be intolerant of intolerance. Is this a valid argument — or does it devour itself?",
+   prompt:"Identify the formal structure: unlimited tolerance leads to its own destruction, so tolerance must have limits. But who decides what is 'intolerant enough' to suppress — and by what principle? Evaluate whether the principle justifies limiting speech, or only limiting actions. Then apply it to a live case: should social media platforms algorithmically demote conspiracy theories? Use Popper's own framework to argue both sides.",
+   insight:"Popper's Paradox of Tolerance (The Open Society and Its Enemies, 1945) was written in direct response to fascism's use of democratic mechanisms to destroy democracy. It has become newly relevant in debates about deplatforming, hate speech law, and campus speech policies. Mill's harm principle (On Liberty, 1859) offers a competing framework: restrict only direct harm, not offensive ideas. The tension is: all censorship claims to prevent intolerance. The paradox reveals liberalism cannot be content-neutral without contradiction."},
+
+  {type:"Logical Reasoning",category:"applied",
+   question:"1% of the population has Disease X. A test for the disease is 99% accurate — it produces a false positive only 1% of the time. You test positive. Most people believe the probability you have the disease is 99%. The correct answer is approximately 50%. Work through why — and then explain what this implies for how we should communicate medical test results.",
+   prompt:"Use a frequency approach: imagine 10,000 people tested. 100 have the disease (1%); the test correctly identifies ~99. Of the 9,900 without the disease, the test wrongly flags ~99. So: ~99 true positives and ~99 false positives — roughly 50/50. Now apply this to criminal evidence, drug testing in sport, and COVID screening. What principle for communicating risk does this suggest — and why do experts and politicians routinely fail to apply it?",
+   insight:"This is the Base Rate Fallacy — one of the most consequential reasoning errors in medicine, law, and public policy. Kahneman and Tversky documented how systematically humans ignore base rates (Judgment Under Uncertainty, 1982). Bayes' Theorem — updating beliefs based on prior probability and new evidence — is the foundation of rational decision-making and is built into modern AI systems. The failure to think in base rates has led to miscarriages of justice, panic, and policy disasters."},
+
+  {type:"Logical Reasoning",category:"applied",
+   question:"'You're either with us or against us.' 'If you support privacy, you support criminals.' 'You can have economic growth or environmental protection — not both.' Each presents two options as exhaustive. What makes a dilemma false, and why is this the most potent rhetorical device in contemporary public discourse?",
+   prompt:"For each of the three examples above, name at least one third option the framing erases. Then analyse why binary framing is psychologically potent — what cognitive tendencies does it exploit (see: Kahneman's System 1 thinking, in-group/out-group psychology)? Finally: is there ever a legitimate use of binary framing in reasoning, or should we always push back against it? Construct a principle for when binary framing is appropriate versus manipulative.",
+   insight:"The False Dilemma fallacy exploits our evolved tendency toward binary classification. Aristotle catalogued it; Kahneman's System 1 vs System 2 framework explains why it works so effectively: quick, emotional processing favours simple categories. In political rhetoric, false dilemmas compress complex policy debates into tribal choices — eliminating the nuanced middle positions where most evidence and most people reside. Teaching people to ask 'what third option does this framing suppress?' is one of the highest-value critical thinking skills."},
+];
+
+render();
+</script>
+</body>
+</html>
